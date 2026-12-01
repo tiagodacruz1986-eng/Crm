@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carte Grise → Odoo</title>
+<style>
+  :root {
+    --fond: #f4f5f7; --carte: #ffffff; --texte: #1d2330; --doux: #667085; --bord: #d9dde5;
+    --accent: #714b67; --accent-texte: #ffffff; --ok: #1f7a4d; --ok-fond: #e6f4ec; --alerte: #8a5a00; --alerte-fond: #fff4d6;
+    --erreur: #b42318; --erreur-fond: #fdecea; --champ: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fond: #15171c; --carte: #1f2229; --texte: #e8eaef; --doux: #9aa1ad; --bord: #343844;
+      --accent: #b98aac; --accent-texte: #15171c; --ok: #6fd3a0; --ok-fond: #183326; --alerte: #f2c45a; --alerte-fond: #3a2f12;
+      --erreur: #ff8a80; --erreur-fond: #3d1b19; --champ: #15171c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 "Segoe UI", system-ui, sans-serif; background: var(--fond); color: var(--texte); }
+  header { display: flex; align-items: center; gap: 12px; padding: 12px 20px; background: var(--carte); border-bottom: 1px solid var(--bord); }
+  header h1 { font-size: 18px; margin: 0; flex: 1; }
+  header h1 span { color: var(--accent); }
+  main { max-width: 1280px; margin: 0 auto; padding: 20px; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--bord); background: var(--carte); color: var(--texte); padding: 8px 14px; }
+  button.principal { background: var(--accent); color: var(--accent-texte); border-color: var(--accent); font-weight: 600; }
+  button:disabled { opacity: .5; cursor: default; }
+  .carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .carte h2 { font-size: 15px; margin: 0 0 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--doux); }
+  #depot { border: 2px dashed var(--bord); border-radius: 16px; padding: 56px 20px; text-align: center; background: var(--carte); cursor: pointer; transition: .15s; }
+  #depot.survol { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--carte)); }
+  #depot strong { display: block; font-size: 22px; margin-bottom: 6px; }
+  #depot p { margin: 0; color: var(--doux); }
+  .grille { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .grille { grid-template-columns: 1fr; } }
+  #apercu { position: sticky; top: 12px; }
+  #apercu img, #apercu embed { width: 100%; border-radius: 8px; border: 1px solid var(--bord); margin-bottom: 8px; display: block; }
+  #apercu embed { height: 70vh; }
+  .champs { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px 12px; }
+  label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--doux); }
+  label.large { grid-column: 1 / -1; }
+  label.coche { flex-direction: row; align-items: center; gap: 8px; font-size: 14px; color: var(--texte); }
+  label.coche input { width: auto; }
+  .indice { font-size: 12px; min-height: 1em; }
+  .indice.ko { color: var(--erreur); }
+  .indice.ok { color: var(--ok); }
+  input, select { font: inherit; color: var(--texte); background: var(--champ); border: 1px solid var(--bord); border-radius: 6px; padding: 7px 9px; width: 100%; }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .messages div { padding: 9px 12px; border-radius: 8px; margin-bottom: 8px; }
+  .alerte { background: var(--alerte-fond); color: var(--alerte); }
+  .erreur { background: var(--erreur-fond); color: var(--erreur); }
+  .succes { background: var(--ok-fond); color: var(--ok); }
+  .choix { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .choix label { flex-direction: row; align-items: flex-start; gap: 8px; font-size: 14px; color: var(--texte); padding: 8px 10px; border: 1px solid var(--bord); border-radius: 8px; cursor: pointer; }
+  .choix input { width: auto; margin-top: 3px; }
+  .choix small { color: var(--doux); display: block; }
+  .puces { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .puces button { padding: 5px 10px; font-size: 13px; border-radius: 999px; }
+  .travaux { list-style: none; padding: 0; margin: 8px 0; }
+  .travaux li { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--bord); border-radius: 8px; margin-bottom: 6px; font-weight: 600; }
+  .travaux li span { flex: 1; }
+  .travaux li button { padding: 2px 9px; }
+  .ligne { display: flex; gap: 8px; }
+  .actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+  .attente { display: flex; align-items: center; gap: 12px; justify-content: center; padding: 40px; font-size: 17px; }
+  .roue { width: 26px; height: 26px; border: 3px solid var(--bord); border-top-color: var(--accent); border-radius: 50%; animation: tourne 0.9s linear infinite; }
+  @keyframes tourne { to { transform: rotate(360deg); } }
+  dialog { border: 1px solid var(--bord); border-radius: 14px; background: var(--carte); color: var(--texte); width: min(560px, 94vw); padding: 20px; }
+  dialog::backdrop { background: rgb(0 0 0 / .45); }
+  dialog .champs { grid-template-columns: 1fr; }
+  a { color: var(--accent); }
+  .cache { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Carte Grise <span>→</span> Odoo</h1>
+  <button id="btn-reglages" type="button">⚙ Réglages</button>
+</header>
+
+<main>
+  <div id="zone-depot">
+    <div id="depot" tabindex="0" role="button" aria-label="Déposer une carte grise">
+      <strong>Glissez la carte grise ici</strong>
+      <p>Photo, scan ou PDF — recto et verso ensemble si besoin. Ou cliquez pour choisir, ou collez (Ctrl+V).</p>
+    </div>
+    <input id="fichier" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple class="cache">
+  </div>
+
+  <div id="attente" class="carte attente cache"><div class="roue"></div><span id="attente-texte">Lecture de la carte grise…</span></div>
+  <div id="messages-haut" class="messages"></div>
+
+  <form id="formulaire" class="grille cache" autocomplete="off">
+    <div id="apercu" class="carte"><h2>Document</h2><div id="apercu-contenu"></div></div>
+
+    <div>
+      <div id="messages" class="messages"></div>
+
+      <section class="carte">
+        <h2>Client</h2>
+        <div id="choix-client" class="choix"></div>
+        <div id="champs-client" class="champs">
+          <label class="coche large"><input type="checkbox" name="c_est_societe"> Entreprise</label>
+          <label class="large">Nom affiché dans Odoo<input name="c_nom_complet" required></label>
+          <label class="large">Rue<input name="c_rue"></label>
+          <label>Code postal<input name="c_code_postal" placeholder="L-1234"></label>
+          <label>Ville<input name="c_ville"></label>
+          <label>Pays (code)<input name="c_pays" maxlength="2"></label>
+          <label>Téléphone<input name="c_telephone" type="tel"></label>
+          <label>E-mail<input name="c_email" type="email"></label>
+        </div>
+      </section>
+
+      <section class="carte">
+        <h2>Véhicule</h2>
+        <div id="choix-vehicule" class="choix"></div>
+        <div id="champs-vehicule" class="champs">
+          <label>Plaque<input name="v_plaque" required></label>
+          <label>VIN (châssis)<input name="v_vin" maxlength="20"><span id="indice-vin" class="indice"></span></label>
+          <label>Marque<input name="v_marque" required></label>
+          <label>Modèle<input name="v_modele" required></label>
+          <label>Variante (D.2)<input name="v_variante"></label>
+          <label>Version (D.2)<input name="v_version"></label>
+          <label>1re immatriculation<input name="v_date_premiere_immatriculation" type="date"></label>
+          <label>Carburant
+            <select name="v_carburant">
+              <option value="diesel">Diesel</option><option value="essence">Essence</option><option value="electrique">Électrique</option>
+              <option value="hybride_essence">Hybride essence</option><option value="hybride_diesel">Hybride diesel</option>
+              <option value="hybride_rechargeable_essence">Hybride rechargeable essence</option><option value="hybride_rechargeable_diesel">Hybride rechargeable diesel</option>
+              <option value="gpl">GPL</option><option value="gnc">GNC</option><option value="hydrogene">Hydrogène</option><option value="inconnu">Inconnu</option>
+            </select>
+          </label>
+          <label>Cylindrée (cm³)<input name="v_cylindree_cm3" type="number" min="0"></label>
+          <label>Puissance (kW)<input name="v_puissance_kw" type="number" min="0" step="0.1"></label>
+          <label>Couleur<input name="v_couleur"></label>
+          <label>Places<input name="v_places" type="number" min="0"></label>
+          <label>CO₂ (g/km)<input name="v_co2" type="number" min="0"></label>
+          <label>Norme<input name="v_norme_euro"></label>
+        </div>
+        <div class="actions" style="margin-top:10px"><button type="button" id="btn-doublons">↻ Revérifier dans Odoo</button></div>
+      </section>
+
+      <section class="carte">
+        <h2>Job card</h2>
+        <div class="champs"><label>Kilométrage à l'arrivée<input name="j_km" type="number" min="0"></label></div>
+        <p style="margin:12px 0 4px;color:var(--doux);font-size:13px">Travaux demandés par le client (catalogue GAP ou texte libre) :</p>
+        <div id="catalogue" class="puces"></div>
+        <div class="ligne">
+          <input id="travail-libre" placeholder="Ex. : bruit au freinage à l'avant">
+          <button type="button" id="btn-ajouter">Ajouter</button>
+        </div>
+        <ul id="travaux" class="travaux"></ul>
+      </section>
+
+      <div class="actions">
+        <button type="button" id="btn-annuler">Annuler</button>
+        <button type="submit" class="principal" id="btn-creer">Créer dans Odoo</button>
+      </div>
+    </div>
+  </form>
+
+  <div id="resultat" class="carte cache"></div>
+</main>
+
+<dialog id="dlg-reglages">
+  <form method="dialog" id="form-reglages">
+    <h2 style="margin-top:0">Réglages</h2>
+    <div class="champs">
+      <label>Adresse Odoo<input name="url" placeholder="https://autogap.odoo.com"></label>
+      <label>Base de données<input name="db"></label>
+      <label>Identifiant (e-mail de connexion Odoo)<input name="login"></label>
+      <label>Clé API Odoo <small>(Odoo → Mon profil → Sécurité du compte → Nouvelle clé API)</small><input name="api_key" type="password" autocomplete="new-password"></label>
+      <label>Clé Anthropic (IA)<input name="anthropic_key" type="password" autocomplete="new-password" placeholder="sk-ant-…"></label>
+    </div>
+    <div id="messages-reglages" class="messages" style="margin-top:12px"></div>
+    <div class="actions" style="margin-top:14px">
+      <button type="button" id="btn-tester">Tester</button>
+      <button value="fermer" formnovalidate>Fermer</button>
+      <button type="button" class="principal" id="btn-enregistrer">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let fichiers = [];      // [{ nom, type, donnees (base64), url }]
+let etat = null;        // réponse de /api/lire
+let travaux = [];       // [{ texte, catalogue_id, minutes, suivi }]
+let idsDejaCrees = {};  // en cas d'erreur à mi-chemin : ce qui existe déjà dans Odoo
+
+async function api(chemin, corps) {
+  const r = await fetch(chemin, corps === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
+  const j = await r.json().catch(() => ({ erreur: 'Réponse illisible du programme.' }));
+  if (!r.ok) { const e = new Error(j.erreur || 'Erreur'); e.ids = j.ids; throw e; }
+  return j;
+}
+function messages(el, liste) {
+  el.innerHTML = liste.map(([cls, txt]) => `<div class="${cls}">${txt}</div>`).join('');
+}
+function voir(id, visible) { $(id).classList.toggle('cache', !visible); }
+
+// ---------- Dépôt des fichiers ----------
+const depot = $('#depot');
+depot.addEventListener('click', () => $('#fichier').click());
+depot.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') $('#fichier').click(); });
+$('#fichier').addEventListener('change', (e) => recevoir([...e.target.files]));
+['dragenter', 'dragover'].forEach((t) => document.addEventListener(t, (e) => { e.preventDefault(); depot.classList.add('survol'); }));
+['dragleave', 'drop'].forEach((t) => document.addEventListener(t, (e) => { e.preventDefault(); if (t === 'drop' || e.target === depot) depot.classList.remove('survol'); }));
+document.addEventListener('drop', (e) => { if (e.dataTransfer?.files?.length && !$('#zone-depot').classList.contains('cache')) recevoir([...e.dataTransfer.files]); });
+document.addEventListener('paste', (e) => {
+  const f = [...(e.clipboardData?.files || [])];
+  if (f.length && !$('#zone-depot').classList.contains('cache')) recevoir(f);
+});
+
+const lireUrl = (f) => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(f); });
+
+// Les photos sont réduites (2400 px max, JPEG) : plus rapide et sous la limite du service IA
+async function preparerImage(f) {
+  const url = await lireUrl(f);
+  const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error(`Image illisible : ${f.name}`)); i.src = url; });
+  const echelle = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.naturalWidth * echelle); c.height = Math.round(img.naturalHeight * echelle);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const jpeg = c.toDataURL('image/jpeg', 0.9);
+  return { nom: f.name.replace(/\.\w+$/, '') + '.jpg', type: 'image/jpeg', donnees: jpeg.split(',')[1], url: jpeg };
+}
+
+async function recevoir(liste) {
+  messages($('#messages-haut'), []);
+  try {
+    const choisis = liste.slice(0, 4);
+    if (!choisis.length) return;
+    fichiers = [];
+    for (const f of choisis) {
+      if (f.type === 'application/pdf') {
+        if (f.size > 30 * 1024 * 1024) throw new Error('PDF trop lourd (30 Mo au maximum).');
+        const url = await lireUrl(f);
+        fichiers.push({ nom: f.name, type: f.type, donnees: url.split(',')[1], url });
+      } else if (f.type.startsWith('image/')) {
+        fichiers.push(await preparerImage(f));
+      } else {
+        throw new Error(`« ${f.name} » n'est ni une photo ni un PDF. (Photos d'iPhone : réglez l'appareil photo sur « Le plus compatible ».)`);
+      }
+    }
+    await lire();
+  } catch (e) {
+    messages($('#messages-haut'), [['erreur', esc(e.message)]]);
+  }
+}
+
+async function lire() {
+  voir('#zone-depot', false); voir('#resultat', false); voir('#formulaire', false); voir('#attente', true);
+  $('#attente-texte').textContent = 'Lecture de la carte grise par l\'IA…';
+  try {
+    etat = await api('/api/lire', { fichiers: fichiers.map(({ nom, type, donnees }) => ({ nom, type, donnees })) });
+    idsDejaCrees = {};
+    remplir();
+  } catch (e) {
+    voir('#zone-depot', true);
+    messages($('#messages-haut'), [['erreur', esc(e.message)]]);
+  } finally {
+    voir('#attente', false);
+  }
+}
+
+// ---------- Formulaire ----------
+function remplir() {
+  const f = $('#formulaire');
+  for (const [k, v] of Object.entries(etat.client)) { const el = f.elements['c_' + k]; if (el) el.type === 'checkbox' ? (el.checked = v) : (el.value = v ?? ''); }
+  for (const [k, v] of Object.entries(etat.vehicule)) { const el = f.elements['v_' + k]; if (el) el.value = v || (el.type === 'number' ? '' : v ?? ''); }
+  f.elements.j_km.value = '';
+  travaux = [];
+  dessinerTravaux();
+  $('#apercu-contenu').innerHTML = fichiers.map((x) => x.type === 'application/pdf' ? `<embed src="${x.url}" type="application/pdf">` : `<img src="${x.url}" alt="${esc(x.nom)}">`).join('');
+  dessinerDoublons(true);
+  verifierVin();
+  voir('#formulaire', true);
+}
+
+function dessinerDoublons(choixParDefaut) {
+  const d = etat.doublons || { vehicules: [], clients: [], jobcards: [] };
+  const msgs = (etat.avertissements || []).map((a) => ['alerte', '⚠ ' + esc(a)]);
+  if (d.jobcards?.length) msgs.push(['alerte', `⚠ Job card déjà ouverte pour ce véhicule : ${d.jobcards.map((j) => esc(j.number || j.name)).join(', ')}.`]);
+  messages($('#messages'), msgs);
+
+  const veh = d.vehicules || [];
+  const vehDefaut = choixParDefaut ? (veh[0]?.id ?? '') : (document.querySelector('input[name="choix_v"]:checked')?.value ?? '');
+  $('#choix-vehicule').innerHTML = veh.map((v) => `
+    <label><input type="radio" name="choix_v" value="${v.id}" ${String(v.id) === String(vehDefaut) ? 'checked' : ''}>
+      <span>Utiliser le véhicule existant : <b>${esc(v.display_name)}</b>
+      <small>Plaque ${esc(v.license_plate || '—')} · VIN ${esc(v.vin_sn || '—')} · Client actuel : ${esc(v.driver_id ? v.driver_id[1] : 'aucun')}</small></span></label>`).join('')
+    + (veh.length ? `<label><input type="radio" name="choix_v" value="" ${vehDefaut === '' ? 'checked' : ''}><span>Créer un nouveau véhicule</span></label>` : '');
+
+  const cli = d.clients || [];
+  const conducteur = veh.find((v) => String(v.id) === String(vehDefaut))?.driver_id?.[0];
+  const nom = $('#formulaire').elements.c_nom_complet.value.trim().toLowerCase();
+  const exact = cli.find((c) => c.name.trim().toLowerCase() === nom)?.id;
+  const cliDefaut = choixParDefaut ? (conducteur && cli.some((c) => c.id === conducteur) ? conducteur : exact ?? '') : (document.querySelector('input[name="choix_c"]:checked')?.value ?? '');
+  $('#choix-client').innerHTML = cli.map((c) => `
+    <label><input type="radio" name="choix_c" value="${c.id}" ${String(c.id) === String(cliDefaut) ? 'checked' : ''}>
+      <span>Client existant : <b>${esc(c.name)}</b>
+      <small>${esc([c.street, c.zip, c.city].filter(Boolean).join(', ') || 'sans adresse')}${c.phone ? ' · ' + esc(c.phone) : ''}${c.email ? ' · ' + esc(c.email) : ''}</small></span></label>`).join('')
+    + (cli.length ? `<label><input type="radio" name="choix_c" value="" ${String(cliDefaut) === '' ? 'checked' : ''}><span>Créer un nouveau client</span></label>` : '');
+  majVisibilite();
+}
+
+function majVisibilite() {
+  const c = document.querySelector('input[name="choix_c"]:checked')?.value || '';
+  const v = document.querySelector('input[name="choix_v"]:checked')?.value || '';
+  $('#champs-client').style.opacity = c ? .45 : 1;
+  $('#champs-vehicule').style.opacity = v ? .45 : 1;
+  $('#champs-client').querySelectorAll('input').forEach((i) => (i.disabled = Boolean(c)));
+  $('#champs-vehicule').querySelectorAll('input,select').forEach((i) => (i.disabled = Boolean(v)));
+}
+document.addEventListener('change', (e) => { if (['choix_c', 'choix_v'].includes(e.target.name)) majVisibilite(); });
+
+$('#btn-doublons').addEventListener('click', async () => {
+  const f = $('#formulaire').elements;
+  try {
+    etat.doublons = await api('/api/doublons', { plaque: f.v_plaque.value, vin: f.v_vin.value, nom_complet: f.c_nom_complet.value, telephone: f.c_telephone.value, email: f.c_email.value });
+    dessinerDoublons(true);
+  } catch (e) { messages($('#messages'), [['erreur', esc(e.message)]]); }
+});
+
+// Contrôle du VIN pendant la saisie : 17 caractères, jamais I, O ni Q
+function verifierVin() {
+  const el = $('#formulaire').elements.v_vin;
+  const vin = el.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const interdits = [...new Set(vin.match(/[IOQ]/g) || [])];
+  const ind = $('#indice-vin');
+  if (!vin) { ind.textContent = ''; ind.className = 'indice'; return; }
+  const pb = [];
+  if (vin.length !== 17) pb.push(`${vin.length}/17 caractères`);
+  if (interdits.length) pb.push(`contient ${interdits.join(', ')} (vérifier 1 / 0)`);
+  ind.textContent = pb.length ? '✖ ' + pb.join(' · ') : '✔ 17 caractères';
+  ind.className = 'indice ' + (pb.length ? 'ko' : 'ok');
+}
+$('#formulaire').elements.v_vin.addEventListener('input', verifierVin);
+
+// ---------- Travaux ----------
+async function chargerCatalogue() {
+  try {
+    const items = await api('/api/catalogue');
+    $('#catalogue').innerHTML = items.map((i) => `<button type="button" data-id="${i.id}">${esc(i.name)}</button>`).join('');
+    $('#catalogue').onclick = (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      const i = items.find((x) => String(x.id) === b.dataset.id);
+      if (!travaux.some((t) => t.catalogue_id === i.id)) travaux.push({ texte: i.name, catalogue_id: i.id, minutes: i.target_minutes, suivi: i.tracking_mode });
+      dessinerTravaux();
+    };
+  } catch { /* catalogue indisponible : texte libre seulement */ }
+}
+function ajouterLibre() {
+  const t = $('#travail-libre').value.trim();
+  if (t) { travaux.push({ texte: t }); $('#travail-libre').value = ''; dessinerTravaux(); }
+}
+$('#btn-ajouter').addEventListener('click', ajouterLibre);
+$('#travail-libre').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ajouterLibre(); } });
+function dessinerTravaux() {
+  $('#travaux').innerHTML = travaux.map((t, i) => `<li><span>${esc(t.texte.toUpperCase())}</span><button type="button" data-i="${i}" aria-label="Retirer">✕</button></li>`).join('');
+}
+$('#travaux').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { travaux.splice(+b.dataset.i, 1); dessinerTravaux(); } });
+
+// ---------- Création ----------
+$('#formulaire').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target.elements;
+  const clientExistant = document.querySelector('input[name="choix_c"]:checked')?.value || idsDejaCrees.client || '';
+  const vehiculeExistant = document.querySelector('input[name="choix_v"]:checked')?.value || idsDejaCrees.vehicule || '';
+  if (!clientExistant && !f.c_nom_complet.value.trim()) return messages($('#messages'), [['erreur', 'Le nom du client est obligatoire.']]);
+  if (!vehiculeExistant && (!f.v_plaque.value.trim() || !f.v_marque.value.trim() || !f.v_modele.value.trim())) return messages($('#messages'), [['erreur', 'Plaque, marque et modèle sont obligatoires.']]);
+  const valeurs = (prefixe) => Object.fromEntries([...f].filter((el) => el.name?.startsWith(prefixe)).map((el) => [el.name.slice(2), el.type === 'checkbox' ? el.checked : el.value]));
+  const pdfOuImage = fichiers[0];
+  const corps = {
+    client: { ...valeurs('c_'), id_existant: clientExistant },
+    vehicule: { ...valeurs('v_'), id_existant: vehiculeExistant },
+    jobcard: { km: f.j_km.value, travaux },
+    carte: pdfOuImage ? { nom: pdfOuImage.nom, donnees: pdfOuImage.donnees } : null,
+  };
+  $('#btn-creer').disabled = true;
+  voir('#attente', true); $('#attente-texte').textContent = 'Création dans Odoo…';
+  try {
+    const r = await api('/api/creer', corps);
+    voir('#formulaire', false);
+    $('#resultat').innerHTML = `
+      <div class="messages"><div class="succes">✔ Job card <b>${esc(r.jobcard.numero)}</b> créée${r.travaux.length ? ' avec ' + r.travaux.length + (r.travaux.length > 1 ? ' travaux' : ' travail') : ''}.</div>
+      ${r.avertissements.map((a) => `<div class="alerte">⚠ ${esc(a)}</div>`).join('')}</div>
+      <p><a href="${esc(r.jobcard.lien)}" target="_blank" rel="noopener">Ouvrir la job card</a> ·
+         <a href="${esc(r.client.lien)}" target="_blank" rel="noopener">le client</a> ·
+         <a href="${esc(r.vehicule.lien)}" target="_blank" rel="noopener">le véhicule</a></p>
+      <div class="actions"><button type="button" class="principal" id="btn-suivante">Carte grise suivante</button></div>`;
+    voir('#resultat', true);
+    $('#btn-suivante').onclick = recommencer;
+  } catch (err) {
+    if (err.ids) idsDejaCrees = { ...idsDejaCrees, ...err.ids };
+    messages($('#messages'), [['erreur', esc(err.message)]]);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } finally {
+    $('#btn-creer').disabled = false;
+    voir('#attente', false);
+  }
+});
+
+function recommencer() {
+  fichiers = []; etat = null; travaux = []; idsDejaCrees = {};
+  $('#fichier').value = '';
+  voir('#formulaire', false); voir('#resultat', false); voir('#zone-depot', true);
+  messages($('#messages-haut'), []);
+}
+$('#btn-annuler').addEventListener('click', recommencer);
+
+// ---------- Réglages ----------
+async function ouvrirReglages() {
+  const r = await api('/api/reglages');
+  const f = $('#form-reglages').elements;
+  f.url.value = r.odoo.url || ''; f.db.value = r.odoo.db || ''; f.login.value = r.odoo.login || '';
+  f.api_key.value = ''; f.api_key.placeholder = r.odoo.cle ? `enregistrée (${r.odoo.cle}) — laisser vide pour la garder` : '';
+  f.anthropic_key.value = ''; f.anthropic_key.placeholder = r.anthropic.cle ? `enregistrée (${r.anthropic.cle}) — laisser vide pour la garder` : 'sk-ant-…';
+  messages($('#messages-reglages'), []);
+  $('#dlg-reglages').showModal();
+}
+async function enregistrer() {
+  const f = $('#form-reglages').elements;
+  await api('/api/reglages', { odoo: { url: f.url.value, db: f.db.value, login: f.login.value, api_key: f.api_key.value }, anthropic_key: f.anthropic_key.value });
+}
+$('#btn-reglages').addEventListener('click', ouvrirReglages);
+$('#btn-enregistrer').addEventListener('click', async () => {
+  try { await enregistrer(); $('#dlg-reglages').close(); chargerCatalogue(); }
+  catch (e) { messages($('#messages-reglages'), [['erreur', esc(e.message)]]); }
+});
+$('#btn-tester').addEventListener('click', async () => {
+  messages($('#messages-reglages'), [['alerte', 'Test en cours…']]);
+  try {
+    await enregistrer();
+    const t = await api('/api/tester', {});
+    messages($('#messages-reglages'), [t.odoo, t.ia].map((x) => [x.ok ? 'succes' : 'erreur', (x.ok ? '✔ ' : '✖ ') + esc(x.message)]));
+    if (t.odoo.ok) chargerCatalogue();
+  } catch (e) { messages($('#messages-reglages'), [['erreur', esc(e.message)]]); }
+});
+
+// Premier lancement : ouvrir les réglages
+api('/api/reglages').then((r) => { if (!r.complet) ouvrirReglages(); else chargerCatalogue(); });
+</script>
+</body>
+</html>

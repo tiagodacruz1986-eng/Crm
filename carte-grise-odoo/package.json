@@ -1,0 +1,16 @@
+{
+  "name": "carte-grise-odoo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Glisser une carte grise : l'IA la lit et crée le client, le véhicule et la job card dans Odoo",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": { "node": ">=22.13" },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.128.0"
+  }
+}

@@ -227,6 +227,10 @@ Sur un devis ou un ordre de réparation, cliquez sur **Écouter le client** (à 
 - **Écoute de la journée** : bouton 📝 dans la fenêtre de Nova. Chaque phrase est notée dans le **journal** (page « Nova — copilote »). Rien n'est envoyé à l'IA avant le résumé du soir.
 - **Résumé de fin de journée** : automatique à l'heure choisie (page « Nova — copilote » → réglages), ou bouton « Résumer ma journée » sur le tableau de bord. Les priorités deviennent des activités 🧠 (sans doublons). Sans clé IA, un résumé chiffré et des priorités par règles sont quand même produits.
 
+## 🪪 Programme séparé : Carte Grise → Odoo
+
+Le dossier [`carte-grise-odoo/`](carte-grise-odoo/LISEZMOI.md) contient un petit programme Windows indépendant. On y glisse une carte grise : l'IA la lit, puis le programme crée directement dans **Odoo** le client, le véhicule et la job card (règles de l'atelier GAP). Installation : double-clic sur `carte-grise-odoo/Installer-Carte-Grise-Odoo.bat`.
+
 ## 🔄 Importer depuis Odoo
 
 **Paramètres → Import Odoo** : indiquez l'adresse de votre Odoo, le nom de la base, votre e-mail de connexion et une **clé API** (Odoo → votre profil → Sécurité du compte → Nouvelle clé API), puis **Tester la connexion** et **Lancer l'import**.
