@@ -3,181 +3,458 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Carte Grise → Odoo</title>
 <style>
   :root {
-    --fond: #f4f5f7; --carte: #ffffff; --texte: #1d2330; --doux: #667085; --bord: #d9dde5;
-    --accent: #714b67; --accent-texte: #ffffff; --ok: #1f7a4d; --ok-fond: #e6f4ec; --alerte: #8a5a00; --alerte-fond: #fff4d6;
-    --erreur: #b42318; --erreur-fond: #fdecea; --champ: #ffffff;
+    --fond: #eef0f4; --fond-2: #e4e7ee; --carte: #ffffff; --carte-2: #f7f8fa; --texte: #151821; --doux: #5f6675; --tres-doux: #8b92a1;
+    --bord: #dfe3ea; --bord-fort: #c9ced8;
+    --accent: #714b67; --accent-2: #9a6b8d; --accent-doux: #f3ecf2; --accent-texte: #ffffff;
+    --ok: #157a4c; --ok-doux: #e3f5ec; --alerte: #8a5300; --alerte-doux: #fff3d9; --erreur: #b42318; --erreur-doux: #fdecea;
+    --jaune-plaque: #f7c600; --bleu-ue: #1f3f99;
+    --ombre: 0 1px 2px rgb(16 24 40 / .05), 0 8px 24px -8px rgb(16 24 40 / .12);
+    --ombre-forte: 0 24px 60px -20px rgb(60 20 50 / .35);
+    --rayon: 16px;
+    --police: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    --police-titre: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --police-chiffres: Bahnschrift, "DIN Alternate", "Segoe UI", system-ui, sans-serif;
+    --police-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --fond: #15171c; --carte: #1f2229; --texte: #e8eaef; --doux: #9aa1ad; --bord: #343844;
-      --accent: #b98aac; --accent-texte: #15171c; --ok: #6fd3a0; --ok-fond: #183326; --alerte: #f2c45a; --alerte-fond: #3a2f12;
-      --erreur: #ff8a80; --erreur-fond: #3d1b19; --champ: #15171c;
+      --fond: #0e1015; --fond-2: #141720; --carte: #171a22; --carte-2: #1d2029; --texte: #eceef3; --doux: #a2a9b6; --tres-doux: #757d8c;
+      --bord: #272b36; --bord-fort: #353a47;
+      --accent: #c48fb6; --accent-2: #a9779c; --accent-doux: #2a1f29; --accent-texte: #14101a;
+      --ok: #5fd39b; --ok-doux: #12291e; --alerte: #f3c45c; --alerte-doux: #2e2510; --erreur: #ff8f85; --erreur-doux: #331817;
+      --ombre: 0 1px 2px rgb(0 0 0 / .3), 0 8px 24px -8px rgb(0 0 0 / .5);
+      --ombre-forte: 0 24px 60px -20px rgb(0 0 0 / .7);
     }
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.45 "Segoe UI", system-ui, sans-serif; background: var(--fond); color: var(--texte); }
-  header { display: flex; align-items: center; gap: 12px; padding: 12px 20px; background: var(--carte); border-bottom: 1px solid var(--bord); }
-  header h1 { font-size: 18px; margin: 0; flex: 1; }
-  header h1 span { color: var(--accent); }
-  main { max-width: 1280px; margin: 0 auto; padding: 20px; }
-  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--bord); background: var(--carte); color: var(--texte); padding: 8px 14px; }
-  button.principal { background: var(--accent); color: var(--accent-texte); border-color: var(--accent); font-weight: 600; }
-  button:disabled { opacity: .5; cursor: default; }
-  .carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
-  .carte h2 { font-size: 15px; margin: 0 0 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--doux); }
-  #depot { border: 2px dashed var(--bord); border-radius: 16px; padding: 56px 20px; text-align: center; background: var(--carte); cursor: pointer; transition: .15s; }
-  #depot.survol { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--carte)); }
-  #depot strong { display: block; font-size: 22px; margin-bottom: 6px; }
-  #depot p { margin: 0; color: var(--doux); }
-  .grille { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; align-items: start; }
-  @media (max-width: 900px) { .grille { grid-template-columns: 1fr; } }
-  #apercu { position: sticky; top: 12px; }
-  #apercu img, #apercu embed { width: 100%; border-radius: 8px; border: 1px solid var(--bord); margin-bottom: 8px; display: block; }
-  #apercu embed { height: 70vh; }
-  .champs { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px 12px; }
-  label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--doux); }
-  label.large { grid-column: 1 / -1; }
-  label.coche { flex-direction: row; align-items: center; gap: 8px; font-size: 14px; color: var(--texte); }
-  label.coche input { width: auto; }
-  .indice { font-size: 12px; min-height: 1em; }
-  .indice.ko { color: var(--erreur); }
-  .indice.ok { color: var(--ok); }
-  input, select { font: inherit; color: var(--texte); background: var(--champ); border: 1px solid var(--bord); border-radius: 6px; padding: 7px 9px; width: 100%; }
-  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
-  .messages div { padding: 9px 12px; border-radius: 8px; margin-bottom: 8px; }
-  .alerte { background: var(--alerte-fond); color: var(--alerte); }
-  .erreur { background: var(--erreur-fond); color: var(--erreur); }
-  .succes { background: var(--ok-fond); color: var(--ok); }
-  .choix { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
-  .choix label { flex-direction: row; align-items: flex-start; gap: 8px; font-size: 14px; color: var(--texte); padding: 8px 10px; border: 1px solid var(--bord); border-radius: 8px; cursor: pointer; }
-  .choix input { width: auto; margin-top: 3px; }
-  .choix small { color: var(--doux); display: block; }
-  .puces { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
-  .puces button { padding: 5px 10px; font-size: 13px; border-radius: 999px; }
-  .travaux { list-style: none; padding: 0; margin: 8px 0; }
-  .travaux li { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--bord); border-radius: 8px; margin-bottom: 6px; font-weight: 600; }
-  .travaux li span { flex: 1; }
-  .travaux li button { padding: 2px 9px; }
-  .ligne { display: flex; gap: 8px; }
-  .actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
-  .attente { display: flex; align-items: center; gap: 12px; justify-content: center; padding: 40px; font-size: 17px; }
-  .roue { width: 26px; height: 26px; border: 3px solid var(--bord); border-top-color: var(--accent); border-radius: 50%; animation: tourne 0.9s linear infinite; }
-  @keyframes tourne { to { transform: rotate(360deg); } }
-  dialog { border: 1px solid var(--bord); border-radius: 14px; background: var(--carte); color: var(--texte); width: min(560px, 94vw); padding: 20px; }
-  dialog::backdrop { background: rgb(0 0 0 / .45); }
-  dialog .champs { grid-template-columns: 1fr; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; min-height: 100vh; font: 14.5px/1.45 var(--police); color: var(--texte);
+    background:
+      radial-gradient(1200px 600px at 100% -10%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, color-mix(in srgb, var(--jaune-plaque) 10%, transparent), transparent 60%),
+      var(--fond);
+    background-attachment: fixed;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
   a { color: var(--accent); }
   .cache { display: none !important; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- Barre du haut ---------- */
+  header {
+    position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 18px; padding: 10px 22px;
+    background: color-mix(in srgb, var(--carte) 78%, transparent); backdrop-filter: blur(14px) saturate(1.4);
+    border-bottom: 1px solid var(--bord);
+  }
+  .marque { display: flex; align-items: center; gap: 10px; font: 650 16px var(--police-titre); letter-spacing: -.01em; white-space: nowrap; }
+  .marque svg { width: 30px; height: 30px; }
+  .marque b { color: var(--accent); font-weight: 650; }
+  .etapes { flex: 1; display: flex; justify-content: center; gap: 6px; }
+  .etape { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; color: var(--tres-doux); font-weight: 600; font-size: 13px; transition: .25s; }
+  .etape i { font-style: normal; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid currentColor; font-size: 12px; }
+  .etape.active { color: var(--accent); background: var(--accent-doux); }
+  .etape.active i { background: var(--accent); color: var(--accent-texte); border-color: var(--accent); }
+  .etape.faite { color: var(--ok); }
+  .etape.faite i { background: var(--ok); color: #fff; border-color: var(--ok); }
+  .trait { width: 28px; height: 2px; align-self: center; background: var(--bord-fort); border-radius: 2px; }
+  .statut { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; padding: 6px 11px; border-radius: 999px; background: var(--carte-2); border: 1px solid var(--bord); color: var(--doux); white-space: nowrap; }
+  .statut::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--tres-doux); }
+  .statut.pret::before { background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 20%, transparent); }
+  .statut.config::before { background: var(--alerte); }
+  .btn-icone { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--bord); background: var(--carte); color: var(--doux); transition: .15s; }
+  .btn-icone:hover { color: var(--accent); border-color: var(--accent); transform: rotate(30deg); }
+  @media (max-width: 860px) { .etapes { display: none; } header { justify-content: space-between; } }
+
+  main { max-width: 1320px; margin: 0 auto; padding: 26px 22px 120px; }
+
+  /* ---------- Boutons ---------- */
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 12px; border: 1px solid var(--bord-fort); background: var(--carte); font-weight: 600; transition: .15s; }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.principal { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: var(--accent-texte); border: 0; padding: 11px 20px; box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--accent) 70%, transparent); }
+  .btn.principal:hover { color: var(--accent-texte); filter: brightness(1.08); transform: translateY(-1px); }
+  .btn:disabled { opacity: .5; cursor: default; transform: none; }
+  kbd { font: 600 11px var(--police); padding: 2px 6px; border-radius: 6px; background: rgb(255 255 255 / .2); border: 1px solid rgb(255 255 255 / .3); }
+
+  /* ---------- Accueil / dépôt ---------- */
+  .accueil { display: grid; place-items: center; min-height: calc(100vh - 220px); }
+  #depot {
+    position: relative; width: min(760px, 100%); padding: 56px 40px 44px; text-align: center; cursor: pointer; border-radius: 28px;
+    background: color-mix(in srgb, var(--carte) 92%, transparent); box-shadow: var(--ombre-forte); isolation: isolate; transition: transform .2s;
+  }
+  #depot::before {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 2px; z-index: -1;
+    background: conic-gradient(from var(--angle, 0deg), var(--accent), var(--jaune-plaque), var(--bleu-ue), var(--accent));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+    opacity: .55; animation: tourne-bord 6s linear infinite;
+  }
+  @property --angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+  @keyframes tourne-bord { to { --angle: 360deg; } }
+  #depot.survol { transform: scale(1.015); }
+  #depot.survol::before { opacity: 1; animation-duration: 1.5s; }
+  .illustration { width: 230px; margin: 0 auto 22px; filter: drop-shadow(0 18px 24px rgb(0 0 0 / .15)); transition: transform .3s; }
+  #depot:hover .illustration, #depot.survol .illustration { transform: translateY(-6px) rotate(-2deg); }
+  #depot h1 { font: 700 30px/1.15 var(--police-titre); letter-spacing: -.02em; margin: 0 0 8px; }
+  #depot p { margin: 0; color: var(--doux); font-size: 15px; }
+  .astuces { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+  .astuces span { font-size: 12.5px; font-weight: 600; color: var(--doux); padding: 6px 12px; border-radius: 999px; background: var(--carte-2); border: 1px solid var(--bord); }
+  .compteur { margin-top: 22px; font-size: 13px; color: var(--tres-doux); }
+  .compteur b { font: 700 15px var(--police-chiffres); color: var(--accent); }
+
+  /* ---------- Lecture (scan) ---------- */
+  .scan { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: center; max-width: 1000px; margin: 30px auto; }
+  @media (max-width: 860px) { .scan { grid-template-columns: 1fr; } }
+  .scan-doc { position: relative; border-radius: 18px; overflow: hidden; box-shadow: var(--ombre-forte); background: var(--carte); min-height: 240px; display: grid; place-items: center; }
+  .scan-doc img { display: block; width: 100%; max-height: 62vh; object-fit: contain; filter: saturate(.9); }
+  .scan-doc .pdf { padding: 60px; font: 700 48px var(--police-chiffres); color: var(--tres-doux); }
+  .scan-doc::after {
+    content: ""; position: absolute; left: 0; right: 0; height: 70px; top: -70px;
+    background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--accent) 18%, transparent) 90%, color-mix(in srgb, var(--accent) 80%, #fff));
+    border-bottom: 2px solid var(--accent); filter: drop-shadow(0 0 8px var(--accent)); animation: balaye 2.2s cubic-bezier(.45, 0, .55, 1) infinite;
+  }
+  @keyframes balaye { 0% { top: -70px; } 100% { top: 100%; } }
+  .scan-etapes { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .scan-etapes li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--carte); border: 1px solid var(--bord); color: var(--tres-doux); font-weight: 600; transition: .3s; }
+  .scan-etapes li::before { content: ""; flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--bord-fort); }
+  .scan-etapes li.en-cours { color: var(--texte); border-color: var(--accent); box-shadow: var(--ombre); }
+  .scan-etapes li.en-cours::before { border-color: var(--accent); border-top-color: transparent; animation: tourne .8s linear infinite; }
+  .scan-etapes li.fini { color: var(--ok); }
+  .scan-etapes li.fini::before { background: var(--ok); border-color: var(--ok); box-shadow: inset 0 0 0 3px var(--carte); }
+  @keyframes tourne { to { transform: rotate(360deg); } }
+  .scan h2 { font: 700 22px var(--police-titre); margin: 0 0 14px; letter-spacing: -.01em; }
+
+  /* ---------- Vérification ---------- */
+  .verif { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 22px; align-items: start; }
+  @media (max-width: 980px) { .verif { grid-template-columns: 1fr; } }
+  .visionneuse { position: sticky; top: 76px; }
+  .doc { border-radius: var(--rayon); overflow: hidden; background: var(--carte); box-shadow: var(--ombre); border: 1px solid var(--bord); margin-bottom: 12px; position: relative; }
+  .doc .loupe-zone { overflow: hidden; cursor: zoom-in; }
+  .doc img { display: block; width: 100%; transition: transform .25s ease; transform-origin: center; }
+  .doc.zoom .loupe-zone { cursor: zoom-out; }
+  .doc.zoom img { transform: scale(2.6); }
+  .doc embed { display: block; width: 100%; height: 72vh; }
+  .doc .badge-doc { position: absolute; top: 10px; left: 10px; font-size: 11.5px; font-weight: 700; padding: 4px 9px; border-radius: 999px; background: rgb(0 0 0 / .55); color: #fff; backdrop-filter: blur(6px); pointer-events: none; }
+  .aide-loupe { font-size: 12.5px; color: var(--tres-doux); text-align: center; }
+
+  .bloc { background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); box-shadow: var(--ombre); margin-bottom: 18px; overflow: hidden; animation: monte .45s both cubic-bezier(.2, .8, .2, 1); }
+  .bloc:nth-of-type(2) { animation-delay: .06s; } .bloc:nth-of-type(3) { animation-delay: .12s; } .bloc:nth-of-type(4) { animation-delay: .18s; }
+  @keyframes monte { from { opacity: 0; transform: translateY(14px); } }
+  .bloc-tete { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--bord); background: var(--carte-2); }
+  .bloc-tete .pastille { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--accent-doux); color: var(--accent); }
+  .bloc-tete h2 { flex: 1; margin: 0; font: 650 16px var(--police-titre); letter-spacing: -.01em; }
+  .etiquette { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--accent-doux); color: var(--accent); white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+  .etiquette.existant { background: var(--ok-doux); color: var(--ok); }
+  .bloc-corps { padding: 16px 18px 18px; }
+
+  .champs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 14px; }
+  .champs > * { grid-column: span 2; }
+  .champs .l3 { grid-column: span 3; } .champs .l4 { grid-column: span 4; } .champs .l6 { grid-column: 1 / -1; }
+  @media (max-width: 640px) { .champs > *, .champs .l3, .champs .l4 { grid-column: 1 / -1; } }
+  .champ { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: var(--doux); }
+  .champ .tete-champ { display: flex; align-items: center; gap: 6px; }
+  .code { font: 700 10.5px var(--police-mono); padding: 1px 5px; border-radius: 5px; background: var(--fond-2); color: var(--doux); border: 1px solid var(--bord); }
+  .champ input, .champ select {
+    width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--bord-fort); background: var(--carte); font-size: 14.5px; font-weight: 500; transition: border-color .15s, box-shadow .15s;
+  }
+  .champ input:hover, .champ select:hover { border-color: var(--tres-doux); }
+  .champ input:focus, .champ select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
+  .champ input:disabled, .champ select:disabled { background: var(--carte-2); color: var(--tres-doux); }
+  .bascule { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 13.5px; cursor: pointer; user-select: none; }
+  .bascule input { appearance: none; width: 38px; height: 22px; border-radius: 999px; background: var(--bord-fort); position: relative; cursor: pointer; transition: .2s; margin: 0; }
+  .bascule input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: .2s; box-shadow: 0 1px 3px rgb(0 0 0 / .3); }
+  .bascule input:checked { background: var(--accent); }
+  .bascule input:checked::after { left: 19px; }
+
+  /* Choix existant / nouveau */
+  .choix { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .choix:empty { display: none; }
+  .tuile { position: relative; display: block; padding: 12px 14px 12px 40px; border-radius: 12px; border: 1.5px solid var(--bord); background: var(--carte); cursor: pointer; transition: .15s; }
+  .tuile:hover { border-color: var(--bord-fort); }
+  .tuile input { position: absolute; left: 14px; top: 15px; accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+  .tuile:has(input:checked) { border-color: var(--accent); background: var(--accent-doux); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
+  .tuile b { display: block; font-size: 14px; }
+  .tuile small { display: block; color: var(--doux); font-size: 12px; margin-top: 2px; }
+  .tuile .sur { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--tres-doux); }
+  .grise { opacity: .45; pointer-events: none; filter: grayscale(.4); transition: .2s; }
+
+  /* Véhicule : plaque et VIN */
+  .vitrine { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 16px; margin-bottom: 16px; border-radius: 14px; background: linear-gradient(135deg, var(--carte-2), var(--fond-2)); border: 1px solid var(--bord); }
+  .plaque { display: inline-flex; align-items: stretch; height: 54px; border-radius: 8px; overflow: hidden; background: var(--jaune-plaque); border: 2.5px solid #111; box-shadow: 0 6px 14px -6px rgb(0 0 0 / .5), inset 0 0 0 1.5px rgb(255 255 255 / .35); }
+  .plaque .ue { width: 30px; background: var(--bleu-ue); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 5px; font: 700 13px var(--police-chiffres); position: relative; }
+  .plaque .ue::before { content: ""; position: absolute; top: 7px; width: 16px; height: 16px; border-radius: 50%; border: 2px dotted #ffd400; }
+  .plaque .numero { display: flex; align-items: center; padding: 0 16px; font: 600 34px/1 var(--police-chiffres); color: #111; letter-spacing: .06em; min-width: 150px; justify-content: center; }
+  .modele-titre { flex: 1; min-width: 180px; }
+  .modele-titre .monogramme { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--texte); color: var(--carte); font: 700 13px var(--police-titre); margin-right: 8px; vertical-align: middle; }
+  .modele-titre strong { font: 700 20px var(--police-titre); letter-spacing: -.01em; vertical-align: middle; }
+  .modele-titre small { display: block; color: var(--doux); margin-top: 4px; }
+  #champ-vin input { font: 600 15px var(--police-mono); letter-spacing: .12em; text-transform: uppercase; }
+  .jauge-vin { display: grid; grid-template-columns: repeat(17, 1fr); gap: 2px; margin-top: 2px; }
+  .jauge-vin span { height: 4px; border-radius: 2px; background: var(--bord); transition: background .15s; }
+  .jauge-vin span.plein { background: var(--ok); }
+  .jauge-vin span.faux { background: var(--erreur); }
+  .indice { font-size: 11.5px; font-weight: 600; min-height: 1em; }
+  .indice.ko { color: var(--erreur); } .indice.ok { color: var(--ok); }
+
+  /* Job card */
+  .odometre { display: flex; align-items: center; gap: 10px; }
+  .odometre input { max-width: 200px; font: 600 22px var(--police-chiffres) !important; letter-spacing: .12em; text-align: right; background: #111 !important; color: #f5f5f5 !important; border-color: #111 !important; border-radius: 10px; }
+  .odometre span { font: 600 15px var(--police-chiffres); color: var(--doux); }
+  .catalogue { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 10px 0 12px; }
+  .catalogue button { text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--bord); background: var(--carte-2); transition: .15s; }
+  .catalogue button b { display: block; font-size: 13.5px; }
+  .catalogue button small { color: var(--tres-doux); font-size: 11.5px; }
+  .catalogue button:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .catalogue button.pris { border-color: var(--accent); background: var(--accent-doux); color: var(--accent); }
+  .ajout { display: flex; gap: 8px; }
+  .ajout input { flex: 1; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--bord-fort); background: var(--carte); }
+  .ajout input:focus { outline: none; border-style: solid; border-color: var(--accent); }
+  .travaux { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; counter-reset: t; }
+  .travaux li { counter-increment: t; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--carte-2); border: 1px solid var(--bord); font-weight: 700; letter-spacing: .02em; }
+  .travaux li.neuf { animation: monte .25s both; }
+  .travaux li::before { content: counter(t); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: var(--accent); color: var(--accent-texte); font: 700 12px var(--police-chiffres); }
+  .travaux li span { flex: 1; }
+  .travaux li small { color: var(--tres-doux); font-weight: 600; }
+  .travaux li button { border: 0; background: none; color: var(--tres-doux); font-size: 16px; padding: 2px 6px; border-radius: 6px; }
+  .travaux li button:hover { color: var(--erreur); background: var(--erreur-doux); }
+  .vide { color: var(--tres-doux); font-size: 13px; margin: 10px 0 0; }
+
+  /* Messages */
+  .messages { display: grid; gap: 8px; margin-bottom: 16px; }
+  .messages:empty { display: none; }
+  .msg { display: flex; gap: 10px; align-items: flex-start; padding: 11px 14px; border-radius: 12px; font-weight: 500; animation: monte .3s both; }
+  .msg::before { flex: none; font-weight: 800; }
+  .msg.alerte { background: var(--alerte-doux); color: var(--alerte); } .msg.alerte::before { content: "!"; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--alerte); color: var(--alerte-doux); font-size: 12px; }
+  .msg.erreur { background: var(--erreur-doux); color: var(--erreur); } .msg.erreur::before { content: "✕"; }
+  .msg.succes { background: var(--ok-doux); color: var(--ok); } .msg.succes::before { content: "✓"; }
+
+  /* Barre d'actions */
+  .barre-actions {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 15; width: min(1276px, calc(100% - 28px));
+    display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 18px; border-radius: 18px;
+    background: color-mix(in srgb, var(--carte) 85%, transparent); backdrop-filter: blur(16px) saturate(1.4); border: 1px solid var(--bord); box-shadow: var(--ombre-forte);
+    animation: monte .4s both;
+  }
+  .resume { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; font-weight: 600; color: var(--doux); }
+  .resume span { padding: 4px 10px; border-radius: 999px; background: var(--carte-2); border: 1px solid var(--bord); }
+  .resume span.nouveau { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, var(--bord)); }
+  .resume span.existant { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, var(--bord)); }
+
+  /* Réussite */
+  .reussite { max-width: 720px; margin: 40px auto; text-align: center; }
+  .coche-anim { width: 96px; height: 96px; margin: 0 auto 18px; }
+  .coche-anim circle { stroke: var(--ok); stroke-dasharray: 290; stroke-dashoffset: 290; animation: trace .6s .1s forwards ease-out; }
+  .coche-anim path { stroke: var(--ok); stroke-dasharray: 60; stroke-dashoffset: 60; animation: trace .35s .6s forwards ease-out; }
+  @keyframes trace { to { stroke-dashoffset: 0; } }
+  .reussite h1 { font: 700 28px var(--police-titre); margin: 0 0 6px; letter-spacing: -.02em; }
+  .numero-jc { display: inline-block; font: 700 22px var(--police-chiffres); letter-spacing: .04em; padding: 8px 16px; border-radius: 12px; background: var(--accent-doux); color: var(--accent); margin: 8px 0 22px; }
+  .liens { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 22px; }
+  @media (max-width: 640px) { .liens { grid-template-columns: 1fr; } }
+  .liens a { display: block; padding: 18px 14px; border-radius: 16px; background: var(--carte); border: 1px solid var(--bord); box-shadow: var(--ombre); text-decoration: none; color: var(--texte); font-weight: 700; transition: .15s; }
+  .liens a:hover { border-color: var(--accent); transform: translateY(-3px); }
+  .liens a svg { display: block; margin: 0 auto 8px; color: var(--accent); }
+  .liens a small { display: block; color: var(--doux); font-weight: 500; margin-top: 2px; }
+  .reussite .messages { text-align: left; }
+  .reussite .astuce-suite { margin-top: 14px; color: var(--tres-doux); font-size: 13px; }
+
+  /* Attente création */
+  .voile { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: color-mix(in srgb, var(--fond) 70%, transparent); backdrop-filter: blur(6px); }
+  .voile div { display: flex; align-items: center; gap: 14px; padding: 18px 24px; border-radius: 16px; background: var(--carte); box-shadow: var(--ombre-forte); font-weight: 700; }
+  .roue { width: 24px; height: 24px; border: 3px solid var(--bord); border-top-color: var(--accent); border-radius: 50%; animation: tourne .8s linear infinite; }
+
+  /* Réglages */
+  dialog { border: 1px solid var(--bord); border-radius: 22px; background: var(--carte); color: var(--texte); width: min(560px, 94vw); padding: 0; box-shadow: var(--ombre-forte); }
+  dialog::backdrop { background: rgb(10 10 20 / .5); backdrop-filter: blur(4px); }
+  dialog[open] { animation: monte .3s both; }
+  .dlg-tete { padding: 20px 22px 6px; }
+  .dlg-tete h2 { margin: 0; font: 700 20px var(--police-titre); }
+  .dlg-tete p { margin: 4px 0 0; color: var(--doux); font-size: 13px; }
+  .dlg-corps { padding: 14px 22px; display: grid; gap: 12px; }
+  .dlg-corps .groupe { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--tres-doux); margin-top: 6px; }
+  .dlg-pied { display: flex; gap: 10px; justify-content: flex-end; padding: 14px 22px 20px; border-top: 1px solid var(--bord); background: var(--carte-2); }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>Carte Grise <span>→</span> Odoo</h1>
-  <button id="btn-reglages" type="button">⚙ Réglages</button>
+  <div class="marque">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="6" width="28" height="20" rx="4" fill="var(--accent)"/><rect x="5" y="10" width="9" height="7" rx="1.5" fill="#fff" opacity=".9"/><rect x="17" y="10" width="10" height="2" rx="1" fill="#fff" opacity=".7"/><rect x="17" y="14" width="7" height="2" rx="1" fill="#fff" opacity=".5"/><rect x="5" y="20" width="22" height="3" rx="1.5" fill="var(--jaune-plaque)"/></svg>
+    <span>Carte Grise <b>→</b> Odoo</span>
+  </div>
+  <nav class="etapes" aria-label="Étapes">
+    <div class="etape active" data-etape="1"><i>1</i>Déposer</div><div class="trait"></div>
+    <div class="etape" data-etape="2"><i>2</i>Vérifier</div><div class="trait"></div>
+    <div class="etape" data-etape="3"><i>3</i>Créer</div>
+  </nav>
+  <span id="statut" class="statut">Connexion…</span>
+  <button id="btn-reglages" class="btn-icone" type="button" title="Réglages" aria-label="Réglages">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+  </button>
 </header>
 
 <main>
-  <div id="zone-depot">
-    <div id="depot" tabindex="0" role="button" aria-label="Déposer une carte grise">
-      <strong>Glissez la carte grise ici</strong>
-      <p>Photo, scan ou PDF — recto et verso ensemble si besoin. Ou cliquez pour choisir, ou collez (Ctrl+V).</p>
+  <!-- 1. Dépôt -->
+  <section id="vue-depot" class="accueil">
+    <div style="width:100%;display:grid;place-items:center">
+      <div id="messages-haut" class="messages" style="width:min(760px,100%)"></div>
+      <div id="depot" tabindex="0" role="button" aria-label="Déposer une carte grise">
+        <svg class="illustration" viewBox="0 0 240 150" aria-hidden="true">
+          <defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9f0dc"/><stop offset="1" stop-color="#cfdcbc"/></linearGradient></defs>
+          <rect x="10" y="8" width="220" height="134" rx="12" fill="url(#g1)" stroke="#9fb383" stroke-width="1.5"/>
+          <rect x="10" y="8" width="220" height="26" rx="12" fill="#1f3f99"/><rect x="10" y="22" width="220" height="12" fill="#1f3f99"/>
+          <circle cx="30" cy="21" r="7" fill="none" stroke="#ffd400" stroke-width="2" stroke-dasharray="2 2.2"/>
+          <text x="46" y="26" font-family="Segoe UI, sans-serif" font-size="9.5" font-weight="700" fill="#fff" letter-spacing=".4">CERTIFICAT D'IMMATRICULATION</text>
+          <g font-family="Consolas, monospace" font-size="8" font-weight="700" fill="#5a6b45"><text x="24" y="54">A</text><text x="24" y="72">B</text><text x="24" y="90">D.1</text><text x="24" y="108">E</text><text x="24" y="126">C.1</text></g>
+          <rect x="48" y="47" width="62" height="10" rx="2" fill="#f7c600" stroke="#111" stroke-width="1"/><text x="79" y="55" text-anchor="middle" font-family="Bahnschrift, sans-serif" font-size="8" font-weight="700">VC 5796</text>
+          <rect x="48" y="66" width="44" height="6" rx="3" fill="#8fa274"/><rect x="48" y="84" width="70" height="6" rx="3" fill="#8fa274"/>
+          <rect x="48" y="102" width="110" height="6" rx="3" fill="#8fa274"/><rect x="48" y="120" width="86" height="6" rx="3" fill="#8fa274"/>
+          <rect x="170" y="48" width="44" height="54" rx="6" fill="#fff" opacity=".55"/><path d="M178 92l9-12 7 8 5-5 8 9z" fill="#9fb383"/>
+          <rect x="6" y="70" width="228" height="3" rx="1.5" fill="var(--accent)" opacity=".85"><animate attributeName="y" values="14;132;14" dur="3.2s" repeatCount="indefinite"/></rect>
+        </svg>
+        <h1>Glissez la carte grise ici</h1>
+        <p>L'IA la lit et prépare le client, le véhicule et la job card.</p>
+        <div class="astuces"><span>📷 Photo</span><span>📄 PDF ou scan</span><span>↔ Recto + verso</span><span>⌨ Ctrl+V</span></div>
+        <div id="compteur" class="compteur"></div>
+      </div>
+      <input id="fichier" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple class="cache">
     </div>
-    <input id="fichier" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple class="cache">
-  </div>
+  </section>
 
-  <div id="attente" class="carte attente cache"><div class="roue"></div><span id="attente-texte">Lecture de la carte grise…</span></div>
-  <div id="messages-haut" class="messages"></div>
+  <!-- Lecture en cours -->
+  <section id="vue-scan" class="scan cache" aria-live="polite">
+    <div class="scan-doc" id="scan-doc"></div>
+    <div>
+      <h2>Lecture en cours…</h2>
+      <ol class="scan-etapes" id="scan-etapes">
+        <li>Lecture des cases de la carte</li>
+        <li>Contrôle du VIN et des dates</li>
+        <li>Recherche des doublons dans Odoo</li>
+      </ol>
+    </div>
+  </section>
 
-  <form id="formulaire" class="grille cache" autocomplete="off">
-    <div id="apercu" class="carte"><h2>Document</h2><div id="apercu-contenu"></div></div>
+  <!-- 2. Vérification -->
+  <form id="formulaire" class="verif cache" autocomplete="off">
+    <aside class="visionneuse">
+      <div id="apercu"></div>
+      <p class="aide-loupe">🔍 Cliquez sur la photo pour zoomer, puis déplacez la souris.</p>
+    </aside>
 
     <div>
       <div id="messages" class="messages"></div>
 
-      <section class="carte">
-        <h2>Client</h2>
-        <div id="choix-client" class="choix"></div>
-        <div id="champs-client" class="champs">
-          <label class="coche large"><input type="checkbox" name="c_est_societe"> Entreprise</label>
-          <label class="large">Nom affiché dans Odoo<input name="c_nom_complet" required></label>
-          <label class="large">Rue<input name="c_rue"></label>
-          <label>Code postal<input name="c_code_postal" placeholder="L-1234"></label>
-          <label>Ville<input name="c_ville"></label>
-          <label>Pays (code)<input name="c_pays" maxlength="2"></label>
-          <label>Téléphone<input name="c_telephone" type="tel"></label>
-          <label>E-mail<input name="c_email" type="email"></label>
+      <section class="bloc">
+        <div class="bloc-tete">
+          <span class="pastille"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span>
+          <h2>Client</h2><span id="etiquette-client" class="etiquette">Nouveau</span>
+        </div>
+        <div class="bloc-corps">
+          <div id="choix-client" class="choix"></div>
+          <div id="champs-client" class="champs">
+            <label class="bascule l6"><input type="checkbox" name="c_est_societe"> Entreprise</label>
+            <label class="champ l6"><span class="tete-champ"><span class="code">C.1</span> Nom affiché dans Odoo</span><input name="c_nom_complet" required></label>
+            <label class="champ l6"><span class="tete-champ"><span class="code">C.1.3</span> Rue</span><input name="c_rue"></label>
+            <label class="champ"><span class="tete-champ">Code postal</span><input name="c_code_postal" placeholder="L-1234"></label>
+            <label class="champ"><span class="tete-champ">Ville</span><input name="c_ville"></label>
+            <label class="champ"><span class="tete-champ">Pays</span><input name="c_pays" maxlength="2"></label>
+            <label class="champ l3"><span class="tete-champ">📞 Téléphone</span><input name="c_telephone" type="tel" placeholder="+352 …"></label>
+            <label class="champ l3"><span class="tete-champ">✉ E-mail</span><input name="c_email" type="email" placeholder="client@exemple.lu"></label>
+          </div>
         </div>
       </section>
 
-      <section class="carte">
-        <h2>Véhicule</h2>
-        <div id="choix-vehicule" class="choix"></div>
-        <div id="champs-vehicule" class="champs">
-          <label>Plaque<input name="v_plaque" required></label>
-          <label>VIN (châssis)<input name="v_vin" maxlength="20"><span id="indice-vin" class="indice"></span></label>
-          <label>Marque<input name="v_marque" required></label>
-          <label>Modèle<input name="v_modele" required></label>
-          <label>Variante (D.2)<input name="v_variante"></label>
-          <label>Version (D.2)<input name="v_version"></label>
-          <label>1re immatriculation<input name="v_date_premiere_immatriculation" type="date"></label>
-          <label>Carburant
-            <select name="v_carburant">
-              <option value="diesel">Diesel</option><option value="essence">Essence</option><option value="electrique">Électrique</option>
-              <option value="hybride_essence">Hybride essence</option><option value="hybride_diesel">Hybride diesel</option>
-              <option value="hybride_rechargeable_essence">Hybride rechargeable essence</option><option value="hybride_rechargeable_diesel">Hybride rechargeable diesel</option>
-              <option value="gpl">GPL</option><option value="gnc">GNC</option><option value="hydrogene">Hydrogène</option><option value="inconnu">Inconnu</option>
-            </select>
+      <section class="bloc">
+        <div class="bloc-tete">
+          <span class="pastille"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 13l2-5.5A2 2 0 0 1 6.9 6h10.2a2 2 0 0 1 1.9 1.5L21 13v5a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-1H7v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 13h18"/><circle cx="7" cy="15.5" r="1"/><circle cx="17" cy="15.5" r="1"/></svg></span>
+          <h2>Véhicule</h2><span id="etiquette-vehicule" class="etiquette">Nouveau</span>
+        </div>
+        <div class="bloc-corps">
+          <div id="choix-vehicule" class="choix"></div>
+          <div class="vitrine">
+            <div class="plaque" aria-hidden="true"><div class="ue">L</div><div class="numero" id="plaque-vue">—</div></div>
+            <div class="modele-titre"><span class="monogramme" id="monogramme">?</span><strong id="titre-vehicule">Véhicule</strong><small id="sous-titre-vehicule"></small></div>
+          </div>
+          <div id="champs-vehicule" class="champs">
+            <label class="champ"><span class="tete-champ"><span class="code">A</span> Plaque</span><input name="v_plaque" required></label>
+            <label class="champ l4" id="champ-vin"><span class="tete-champ"><span class="code">E</span> VIN (châssis)</span><input name="v_vin" maxlength="20" spellcheck="false"><span class="jauge-vin" id="jauge-vin"></span><span id="indice-vin" class="indice"></span></label>
+            <label class="champ"><span class="tete-champ"><span class="code">D.1</span> Marque</span><input name="v_marque" required></label>
+            <label class="champ"><span class="tete-champ"><span class="code">D.3</span> Modèle</span><input name="v_modele" required></label>
+            <label class="champ"><span class="tete-champ"><span class="code">B</span> 1re immatriculation</span><input name="v_date_premiere_immatriculation" type="date"></label>
+            <label class="champ"><span class="tete-champ"><span class="code">D.2</span> Variante</span><input name="v_variante"></label>
+            <label class="champ"><span class="tete-champ"><span class="code">D.2</span> Version</span><input name="v_version"></label>
+            <label class="champ"><span class="tete-champ"><span class="code">P.3</span> Carburant</span>
+              <select name="v_carburant">
+                <option value="diesel">⛽ Diesel</option><option value="essence">⛽ Essence</option><option value="electrique">⚡ Électrique</option>
+                <option value="hybride_essence">🔋 Hybride essence</option><option value="hybride_diesel">🔋 Hybride diesel</option>
+                <option value="hybride_rechargeable_essence">🔌 Hybride rechargeable essence</option><option value="hybride_rechargeable_diesel">🔌 Hybride rechargeable diesel</option>
+                <option value="gpl">GPL</option><option value="gnc">GNC</option><option value="hydrogene">Hydrogène</option><option value="inconnu">Inconnu</option>
+              </select>
+            </label>
+            <label class="champ"><span class="tete-champ"><span class="code">P.1</span> Cylindrée cm³</span><input name="v_cylindree_cm3" type="number" min="0"></label>
+            <label class="champ"><span class="tete-champ"><span class="code">P.2</span> Puissance kW</span><input name="v_puissance_kw" type="number" min="0" step="0.1"></label>
+            <label class="champ"><span class="tete-champ"><span class="code">R</span> Couleur</span><input name="v_couleur"></label>
+            <label class="champ"><span class="tete-champ"><span class="code">S.1</span> Places</span><input name="v_places" type="number" min="0"></label>
+            <label class="champ"><span class="tete-champ"><span class="code">V.7</span> CO₂ g/km</span><input name="v_co2" type="number" min="0"></label>
+            <label class="champ"><span class="tete-champ"><span class="code">V.9</span> Norme</span><input name="v_norme_euro"></label>
+          </div>
+          <div style="display:flex;justify-content:flex-end;margin-top:14px"><button type="button" class="btn" id="btn-doublons">↻ Revérifier dans Odoo</button></div>
+        </div>
+      </section>
+
+      <section class="bloc">
+        <div class="bloc-tete">
+          <span class="pastille"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-.5-.5-2.5z"/></svg></span>
+          <h2>Job card</h2><span id="etiquette-travaux" class="etiquette">0 travail</span>
+        </div>
+        <div class="bloc-corps">
+          <label class="champ"><span class="tete-champ">Kilométrage à l'arrivée</span>
+            <span class="odometre"><input name="j_km" type="number" min="0" placeholder="000000"><span>km</span></span>
           </label>
-          <label>Cylindrée (cm³)<input name="v_cylindree_cm3" type="number" min="0"></label>
-          <label>Puissance (kW)<input name="v_puissance_kw" type="number" min="0" step="0.1"></label>
-          <label>Couleur<input name="v_couleur"></label>
-          <label>Places<input name="v_places" type="number" min="0"></label>
-          <label>CO₂ (g/km)<input name="v_co2" type="number" min="0"></label>
-          <label>Norme<input name="v_norme_euro"></label>
+          <p style="margin:18px 0 0;font-weight:700;font-size:13px">Travaux demandés par le client</p>
+          <div id="catalogue" class="catalogue"></div>
+          <div class="ajout"><input id="travail-libre" placeholder="+ Autre demande, ex. : bruit au freinage à l'avant"><button type="button" class="btn" id="btn-ajouter">Ajouter</button></div>
+          <ul id="travaux" class="travaux"></ul>
+          <p id="travaux-vide" class="vide">Aucun travail pour l'instant : la job card peut être créée sans.</p>
         </div>
-        <div class="actions" style="margin-top:10px"><button type="button" id="btn-doublons">↻ Revérifier dans Odoo</button></div>
       </section>
+    </div>
 
-      <section class="carte">
-        <h2>Job card</h2>
-        <div class="champs"><label>Kilométrage à l'arrivée<input name="j_km" type="number" min="0"></label></div>
-        <p style="margin:12px 0 4px;color:var(--doux);font-size:13px">Travaux demandés par le client (catalogue GAP ou texte libre) :</p>
-        <div id="catalogue" class="puces"></div>
-        <div class="ligne">
-          <input id="travail-libre" placeholder="Ex. : bruit au freinage à l'avant">
-          <button type="button" id="btn-ajouter">Ajouter</button>
-        </div>
-        <ul id="travaux" class="travaux"></ul>
-      </section>
-
-      <div class="actions">
-        <button type="button" id="btn-annuler">Annuler</button>
-        <button type="submit" class="principal" id="btn-creer">Créer dans Odoo</button>
-      </div>
+    <div class="barre-actions">
+      <div class="resume" id="resume"></div>
+      <button type="button" class="btn" id="btn-annuler">Annuler</button>
+      <button type="submit" class="btn principal" id="btn-creer">Créer dans Odoo <kbd>Ctrl ↵</kbd></button>
     </div>
   </form>
 
-  <div id="resultat" class="carte cache"></div>
+  <!-- 3. Réussite -->
+  <section id="resultat" class="reussite cache"></section>
 </main>
+
+<div id="voile" class="voile cache"><div><span class="roue"></span><span id="voile-texte">Création dans Odoo…</span></div></div>
 
 <dialog id="dlg-reglages">
   <form method="dialog" id="form-reglages">
-    <h2 style="margin-top:0">Réglages</h2>
-    <div class="champs">
-      <label>Adresse Odoo<input name="url" placeholder="https://autogap.odoo.com"></label>
-      <label>Base de données<input name="db"></label>
-      <label>Identifiant (e-mail de connexion Odoo)<input name="login"></label>
-      <label>Clé API Odoo <small>(Odoo → Mon profil → Sécurité du compte → Nouvelle clé API)</small><input name="api_key" type="password" autocomplete="new-password"></label>
-      <label>Clé Anthropic (IA)<input name="anthropic_key" type="password" autocomplete="new-password" placeholder="sk-ant-…"></label>
+    <div class="dlg-tete"><h2>Réglages</h2><p>Enregistrés sur ce PC uniquement. Les clés ne s'affichent plus jamais.</p></div>
+    <div class="dlg-corps">
+      <div class="groupe">Odoo</div>
+      <label class="champ"><span>Adresse</span><input name="url" placeholder="https://autogap.odoo.com"></label>
+      <div class="champs" style="grid-template-columns:1fr 1fr">
+        <label class="champ" style="grid-column:auto"><span>Base de données</span><input name="db"></label>
+        <label class="champ" style="grid-column:auto"><span>Identifiant (e-mail)</span><input name="login"></label>
+      </div>
+      <label class="champ"><span>Clé API <small style="font-weight:500">— Mon profil → Sécurité du compte → Nouvelle clé API</small></span><input name="api_key" type="password" autocomplete="new-password"></label>
+      <div class="groupe">Intelligence artificielle</div>
+      <label class="champ"><span>Clé Anthropic</span><input name="anthropic_key" type="password" autocomplete="new-password" placeholder="sk-ant-…"></label>
+      <div id="messages-reglages" class="messages" style="margin:0"></div>
     </div>
-    <div id="messages-reglages" class="messages" style="margin-top:12px"></div>
-    <div class="actions" style="margin-top:14px">
-      <button type="button" id="btn-tester">Tester</button>
-      <button value="fermer" formnovalidate>Fermer</button>
-      <button type="button" class="principal" id="btn-enregistrer">Enregistrer</button>
+    <div class="dlg-pied">
+      <button type="button" class="btn" id="btn-tester">Tester</button>
+      <button class="btn" value="fermer" formnovalidate>Fermer</button>
+      <button type="button" class="btn principal" id="btn-enregistrer">Enregistrer</button>
     </div>
   </form>
 </dialog>
@@ -188,7 +465,9 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 let fichiers = [];      // [{ nom, type, donnees (base64), url }]
 let etat = null;        // réponse de /api/lire
 let travaux = [];       // [{ texte, catalogue_id, minutes, suivi }]
+let catalogueItems = [];
 let idsDejaCrees = {};  // en cas d'erreur à mi-chemin : ce qui existe déjà dans Odoo
+let vue = 'depot';
 
 async function api(chemin, corps) {
   const r = await fetch(chemin, corps === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
@@ -196,23 +475,47 @@ async function api(chemin, corps) {
   if (!r.ok) { const e = new Error(j.erreur || 'Erreur'); e.ids = j.ids; throw e; }
   return j;
 }
-function messages(el, liste) {
-  el.innerHTML = liste.map(([cls, txt]) => `<div class="${cls}">${txt}</div>`).join('');
-}
+function messages(el, liste) { el.innerHTML = liste.map(([cls, txt]) => `<div class="msg ${cls}"><span>${txt}</span></div>`).join(''); }
 function voir(id, visible) { $(id).classList.toggle('cache', !visible); }
+
+// Une seule vue à la fois, et l'indicateur d'étapes suit
+function afficher(nom) {
+  vue = nom;
+  voir('#vue-depot', nom === 'depot'); voir('#vue-scan', nom === 'scan'); voir('#formulaire', nom === 'verif'); voir('#resultat', nom === 'fin');
+  const n = { depot: 1, scan: 1, verif: 2, fin: 3 }[nom];
+  document.querySelectorAll('.etape').forEach((e) => {
+    const k = +e.dataset.etape;
+    e.classList.toggle('active', k === n && nom !== 'fin');
+    e.classList.toggle('faite', k < n || nom === 'fin');
+  });
+  window.scrollTo({ top: 0 });
+}
+
+// ---------- Compteur du jour (sur ce PC) ----------
+function compteur(ajouter = 0) {
+  const jour = new Date().toISOString().slice(0, 10);
+  let c = { jour, n: 0 };
+  try { const s = JSON.parse(localStorage.getItem('cgo-compteur') || 'null'); if (s?.jour === jour) c = s; } catch { /* stockage indisponible */ }
+  c.n += ajouter;
+  try { localStorage.setItem('cgo-compteur', JSON.stringify(c)); } catch { /* stockage indisponible */ }
+  $('#compteur').innerHTML = c.n ? `Aujourd'hui : <b>${c.n}</b> carte${c.n > 1 ? 's' : ''} grise${c.n > 1 ? 's' : ''} enregistrée${c.n > 1 ? 's' : ''} dans Odoo` : '';
+}
 
 // ---------- Dépôt des fichiers ----------
 const depot = $('#depot');
+const peutDeposer = () => vue === 'depot' || vue === 'fin';
 depot.addEventListener('click', () => $('#fichier').click());
-depot.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') $('#fichier').click(); });
+depot.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#fichier').click(); } });
 $('#fichier').addEventListener('change', (e) => recevoir([...e.target.files]));
-['dragenter', 'dragover'].forEach((t) => document.addEventListener(t, (e) => { e.preventDefault(); depot.classList.add('survol'); }));
-['dragleave', 'drop'].forEach((t) => document.addEventListener(t, (e) => { e.preventDefault(); if (t === 'drop' || e.target === depot) depot.classList.remove('survol'); }));
-document.addEventListener('drop', (e) => { if (e.dataTransfer?.files?.length && !$('#zone-depot').classList.contains('cache')) recevoir([...e.dataTransfer.files]); });
-document.addEventListener('paste', (e) => {
-  const f = [...(e.clipboardData?.files || [])];
-  if (f.length && !$('#zone-depot').classList.contains('cache')) recevoir(f);
+let survols = 0;
+document.addEventListener('dragenter', (e) => { e.preventDefault(); if (peutDeposer()) { survols++; depot.classList.add('survol'); if (vue === 'fin') afficher('depot'); } });
+document.addEventListener('dragover', (e) => e.preventDefault());
+document.addEventListener('dragleave', () => { if (--survols <= 0) { survols = 0; depot.classList.remove('survol'); } });
+document.addEventListener('drop', (e) => {
+  e.preventDefault(); survols = 0; depot.classList.remove('survol');
+  if (e.dataTransfer?.files?.length && peutDeposer()) recevoir([...e.dataTransfer.files]);
 });
+document.addEventListener('paste', (e) => { const f = [...(e.clipboardData?.files || [])]; if (f.length && peutDeposer()) recevoir(f); });
 
 const lireUrl = (f) => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(f); });
 
@@ -242,27 +545,37 @@ async function recevoir(liste) {
       } else if (f.type.startsWith('image/')) {
         fichiers.push(await preparerImage(f));
       } else {
-        throw new Error(`« ${f.name} » n'est ni une photo ni un PDF. (Photos d'iPhone : réglez l'appareil photo sur « Le plus compatible ».)`);
+        throw new Error(`« ${esc(f.name)} » n'est ni une photo ni un PDF. (Photos d'iPhone : réglez l'appareil photo sur « Le plus compatible ».)`);
       }
     }
     await lire();
   } catch (e) {
+    afficher('depot');
     messages($('#messages-haut'), [['erreur', esc(e.message)]]);
   }
 }
 
+// ---------- Lecture : animation de scan + étapes ----------
 async function lire() {
-  voir('#zone-depot', false); voir('#resultat', false); voir('#formulaire', false); voir('#attente', true);
-  $('#attente-texte').textContent = 'Lecture de la carte grise par l\'IA…';
+  const premiere = fichiers[0];
+  $('#scan-doc').innerHTML = premiere.type === 'application/pdf' ? '<div class="pdf">PDF</div>' : `<img src="${premiere.url}" alt="">`;
+  const etapes = [...document.querySelectorAll('#scan-etapes li')];
+  etapes.forEach((li) => (li.className = ''));
+  etapes[0].className = 'en-cours';
+  afficher('scan');
+  const t1 = setTimeout(() => { etapes[0].className = 'fini'; etapes[1].className = 'en-cours'; }, 5500);
+  const t2 = setTimeout(() => { etapes[1].className = 'fini'; etapes[2].className = 'en-cours'; }, 9000);
   try {
     etat = await api('/api/lire', { fichiers: fichiers.map(({ nom, type, donnees }) => ({ nom, type, donnees })) });
+    etapes.forEach((li) => (li.className = 'fini'));
     idsDejaCrees = {};
+    await new Promise((ok) => setTimeout(ok, 350));
     remplir();
   } catch (e) {
-    voir('#zone-depot', true);
+    afficher('depot');
     messages($('#messages-haut'), [['erreur', esc(e.message)]]);
   } finally {
-    voir('#attente', false);
+    clearTimeout(t1); clearTimeout(t2);
   }
 }
 
@@ -274,25 +587,37 @@ function remplir() {
   f.elements.j_km.value = '';
   travaux = [];
   dessinerTravaux();
-  $('#apercu-contenu').innerHTML = fichiers.map((x) => x.type === 'application/pdf' ? `<embed src="${x.url}" type="application/pdf">` : `<img src="${x.url}" alt="${esc(x.nom)}">`).join('');
+  $('#apercu').innerHTML = fichiers.map((x, i) => x.type === 'application/pdf'
+    ? `<div class="doc"><embed src="${x.url}" type="application/pdf"></div>`
+    : `<div class="doc"><span class="badge-doc">${fichiers.length > 1 ? (i === 0 ? 'Recto' : i === 1 ? 'Verso' : 'Page ' + (i + 1)) : 'Carte grise'}</span><div class="loupe-zone"><img src="${x.url}" alt="${esc(x.nom)}"></div></div>`).join('');
   dessinerDoublons(true);
   verifierVin();
-  voir('#formulaire', true);
+  majVitrine();
+  afficher('verif');
+}
+
+// Loupe : clic pour zoomer, la souris déplace la zone agrandie
+$('#apercu').addEventListener('click', (e) => { const d = e.target.closest('.doc'); if (d && d.querySelector('img')) { d.classList.toggle('zoom'); bougerLoupe(e); } });
+$('#apercu').addEventListener('mousemove', bougerLoupe);
+function bougerLoupe(e) {
+  const d = e.target.closest('.doc.zoom'); if (!d) return;
+  const img = d.querySelector('img'); const r = d.getBoundingClientRect();
+  img.style.transformOrigin = `${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`;
 }
 
 function dessinerDoublons(choixParDefaut) {
   const d = etat.doublons || { vehicules: [], clients: [], jobcards: [] };
-  const msgs = (etat.avertissements || []).map((a) => ['alerte', '⚠ ' + esc(a)]);
-  if (d.jobcards?.length) msgs.push(['alerte', `⚠ Job card déjà ouverte pour ce véhicule : ${d.jobcards.map((j) => esc(j.number || j.name)).join(', ')}.`]);
+  const msgs = (etat.avertissements || []).map((a) => ['alerte', esc(a)]);
+  if (d.jobcards?.length) msgs.push(['alerte', `Job card déjà ouverte pour ce véhicule : <b>${d.jobcards.map((j) => esc(j.number || j.name)).join(', ')}</b>.`]);
   messages($('#messages'), msgs);
 
   const veh = d.vehicules || [];
   const vehDefaut = choixParDefaut ? (veh[0]?.id ?? '') : (document.querySelector('input[name="choix_v"]:checked')?.value ?? '');
   $('#choix-vehicule').innerHTML = veh.map((v) => `
-    <label><input type="radio" name="choix_v" value="${v.id}" ${String(v.id) === String(vehDefaut) ? 'checked' : ''}>
-      <span>Utiliser le véhicule existant : <b>${esc(v.display_name)}</b>
-      <small>Plaque ${esc(v.license_plate || '—')} · VIN ${esc(v.vin_sn || '—')} · Client actuel : ${esc(v.driver_id ? v.driver_id[1] : 'aucun')}</small></span></label>`).join('')
-    + (veh.length ? `<label><input type="radio" name="choix_v" value="" ${vehDefaut === '' ? 'checked' : ''}><span>Créer un nouveau véhicule</span></label>` : '');
+    <label class="tuile"><input type="radio" name="choix_v" value="${v.id}" ${String(v.id) === String(vehDefaut) ? 'checked' : ''}>
+      <span class="sur">Déjà dans Odoo</span><b>${esc(v.display_name)}</b>
+      <small>${esc(v.license_plate || '—')} · ${esc(v.vin_sn || 'sans VIN')}<br>Client : ${esc(v.driver_id ? v.driver_id[1] : 'aucun')}</small></label>`).join('')
+    + (veh.length ? `<label class="tuile"><input type="radio" name="choix_v" value="" ${vehDefaut === '' ? 'checked' : ''}><span class="sur">Carte grise</span><b>Créer un nouveau véhicule</b><small>avec les données ci-dessous</small></label>` : '');
 
   const cli = d.clients || [];
   const conducteur = veh.find((v) => String(v.id) === String(vehDefaut))?.driver_id?.[0];
@@ -300,22 +625,63 @@ function dessinerDoublons(choixParDefaut) {
   const exact = cli.find((c) => c.name.trim().toLowerCase() === nom)?.id;
   const cliDefaut = choixParDefaut ? (conducteur && cli.some((c) => c.id === conducteur) ? conducteur : exact ?? '') : (document.querySelector('input[name="choix_c"]:checked')?.value ?? '');
   $('#choix-client').innerHTML = cli.map((c) => `
-    <label><input type="radio" name="choix_c" value="${c.id}" ${String(c.id) === String(cliDefaut) ? 'checked' : ''}>
-      <span>Client existant : <b>${esc(c.name)}</b>
-      <small>${esc([c.street, c.zip, c.city].filter(Boolean).join(', ') || 'sans adresse')}${c.phone ? ' · ' + esc(c.phone) : ''}${c.email ? ' · ' + esc(c.email) : ''}</small></span></label>`).join('')
-    + (cli.length ? `<label><input type="radio" name="choix_c" value="" ${String(cliDefaut) === '' ? 'checked' : ''}><span>Créer un nouveau client</span></label>` : '');
+    <label class="tuile"><input type="radio" name="choix_c" value="${c.id}" ${String(c.id) === String(cliDefaut) ? 'checked' : ''}>
+      <span class="sur">Déjà dans Odoo</span><b>${esc(c.name)}</b>
+      <small>${esc([c.street, c.zip, c.city].filter(Boolean).join(', ') || 'sans adresse')}${c.phone ? '<br>' + esc(c.phone) : ''}${c.email ? ' · ' + esc(c.email) : ''}</small></label>`).join('')
+    + (cli.length ? `<label class="tuile"><input type="radio" name="choix_c" value="" ${String(cliDefaut) === '' ? 'checked' : ''}><span class="sur">Carte grise</span><b>Créer un nouveau client</b><small>avec les données ci-dessous</small></label>` : '');
   majVisibilite();
 }
 
+function choixClient() { return document.querySelector('input[name="choix_c"]:checked')?.value || ''; }
+function choixVehicule() { return document.querySelector('input[name="choix_v"]:checked')?.value || ''; }
 function majVisibilite() {
-  const c = document.querySelector('input[name="choix_c"]:checked')?.value || '';
-  const v = document.querySelector('input[name="choix_v"]:checked')?.value || '';
-  $('#champs-client').style.opacity = c ? .45 : 1;
-  $('#champs-vehicule').style.opacity = v ? .45 : 1;
+  const c = choixClient(), v = choixVehicule();
+  $('#champs-client').classList.toggle('grise', Boolean(c));
+  $('#champs-vehicule').classList.toggle('grise', Boolean(v));
   $('#champs-client').querySelectorAll('input').forEach((i) => (i.disabled = Boolean(c)));
   $('#champs-vehicule').querySelectorAll('input,select').forEach((i) => (i.disabled = Boolean(v)));
+  const nomC = c && etat.doublons.clients.find((x) => String(x.id) === c)?.name;
+  const nomV = v && etat.doublons.vehicules.find((x) => String(x.id) === v)?.display_name;
+  $('#etiquette-client').textContent = c ? `Existant · ${nomC}` : 'Nouveau';
+  $('#etiquette-client').classList.toggle('existant', Boolean(c));
+  $('#etiquette-vehicule').textContent = v ? `Existant · ${nomV}` : 'Nouveau';
+  $('#etiquette-vehicule').classList.toggle('existant', Boolean(v));
+  majVitrine();
+  majResume();
 }
 document.addEventListener('change', (e) => { if (['choix_c', 'choix_v'].includes(e.target.name)) majVisibilite(); });
+
+// Vitrine : plaque jaune et titre du véhicule, mis à jour pendant la saisie
+function majVitrine() {
+  const f = $('#formulaire').elements;
+  const v = choixVehicule() && etat?.doublons.vehicules.find((x) => String(x.id) === choixVehicule());
+  const plaque = (v ? v.license_plate : f.v_plaque.value).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  $('#plaque-vue').textContent = plaque ? plaque.replace(/^([A-Z]+)(\d+)$/, '$1 $2') : '—';
+  const [marque, modele] = v && v.model_id ? String(v.model_id[1]).split('/') : [f.v_marque.value, f.v_modele.value];
+  const m = String(marque || '').trim();
+  $('#monogramme').textContent = m ? m.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase() || '?' : '?';
+  $('#titre-vehicule').textContent = [m, String(modele || '').toUpperCase()].filter(Boolean).join(' ') || 'Véhicule';
+  const carb = f.v_carburant.selectedOptions[0]?.textContent.replace(/^\W+\s*/, '');
+  const details = v ? ['véhicule déjà dans Odoo'] : [f.v_date_premiere_immatriculation.value && new Date(f.v_date_premiere_immatriculation.value).getFullYear(), f.v_carburant.value !== 'inconnu' && carb, f.v_puissance_kw.value && f.v_puissance_kw.value + ' kW', f.v_cylindree_cm3.value && f.v_cylindree_cm3.value + ' cm³'];
+  $('#sous-titre-vehicule').textContent = details.filter(Boolean).join(' · ');
+}
+['v_plaque', 'v_marque', 'v_modele', 'v_carburant', 'v_puissance_kw', 'v_cylindree_cm3', 'v_date_premiere_immatriculation'].forEach((n) => $('#formulaire').elements[n].addEventListener('input', majVitrine));
+
+// Contrôle du VIN pendant la saisie : 17 caractères, jamais I, O ni Q
+$('#jauge-vin').innerHTML = '<span></span>'.repeat(17);
+function verifierVin() {
+  const vin = $('#formulaire').elements.v_vin.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  [...$('#jauge-vin').children].forEach((s, i) => { s.className = i < vin.length ? (/[IOQ]/.test(vin[i]) || vin.length > 17 ? 'faux' : 'plein') : ''; });
+  const interdits = [...new Set(vin.match(/[IOQ]/g) || [])];
+  const ind = $('#indice-vin');
+  if (!vin) { ind.textContent = ''; ind.className = 'indice'; return; }
+  const pb = [];
+  if (vin.length !== 17) pb.push(`${vin.length}/17 caractères`);
+  if (interdits.length) pb.push(`contient ${interdits.join(', ')} (vérifier 1 / 0)`);
+  ind.textContent = pb.length ? '✕ ' + pb.join(' · ') : '✓ VIN valide';
+  ind.className = 'indice ' + (pb.length ? 'ko' : 'ok');
+}
+$('#formulaire').elements.v_vin.addEventListener('input', verifierVin);
 
 $('#btn-doublons').addEventListener('click', async () => {
   const f = $('#formulaire').elements;
@@ -325,94 +691,115 @@ $('#btn-doublons').addEventListener('click', async () => {
   } catch (e) { messages($('#messages'), [['erreur', esc(e.message)]]); }
 });
 
-// Contrôle du VIN pendant la saisie : 17 caractères, jamais I, O ni Q
-function verifierVin() {
-  const el = $('#formulaire').elements.v_vin;
-  const vin = el.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const interdits = [...new Set(vin.match(/[IOQ]/g) || [])];
-  const ind = $('#indice-vin');
-  if (!vin) { ind.textContent = ''; ind.className = 'indice'; return; }
-  const pb = [];
-  if (vin.length !== 17) pb.push(`${vin.length}/17 caractères`);
-  if (interdits.length) pb.push(`contient ${interdits.join(', ')} (vérifier 1 / 0)`);
-  ind.textContent = pb.length ? '✖ ' + pb.join(' · ') : '✔ 17 caractères';
-  ind.className = 'indice ' + (pb.length ? 'ko' : 'ok');
-}
-$('#formulaire').elements.v_vin.addEventListener('input', verifierVin);
-
 // ---------- Travaux ----------
 async function chargerCatalogue() {
   try {
-    const items = await api('/api/catalogue');
-    $('#catalogue').innerHTML = items.map((i) => `<button type="button" data-id="${i.id}">${esc(i.name)}</button>`).join('');
-    $('#catalogue').onclick = (e) => {
-      const b = e.target.closest('button'); if (!b) return;
-      const i = items.find((x) => String(x.id) === b.dataset.id);
-      if (!travaux.some((t) => t.catalogue_id === i.id)) travaux.push({ texte: i.name, catalogue_id: i.id, minutes: i.target_minutes, suivi: i.tracking_mode });
-      dessinerTravaux();
-    };
+    catalogueItems = await api('/api/catalogue');
+    dessinerCatalogue();
   } catch { /* catalogue indisponible : texte libre seulement */ }
 }
+function dessinerCatalogue() {
+  $('#catalogue').innerHTML = catalogueItems.map((i) => `<button type="button" data-id="${i.id}" class="${travaux.some((t) => t.catalogue_id === i.id) ? 'pris' : ''}"><b>${esc(i.name)}</b><small>${i.target_minutes ? i.target_minutes + ' min' : esc(i.category_id?.[1] || 'Catalogue GAP')}</small></button>`).join('');
+}
+$('#catalogue').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const i = catalogueItems.find((x) => String(x.id) === b.dataset.id);
+  const k = travaux.findIndex((t) => t.catalogue_id === i.id);
+  if (k >= 0) travaux.splice(k, 1); else travaux.push({ texte: i.name, catalogue_id: i.id, minutes: i.target_minutes, suivi: i.tracking_mode, neuf: true });
+  dessinerTravaux();
+});
 function ajouterLibre() {
   const t = $('#travail-libre').value.trim();
-  if (t) { travaux.push({ texte: t }); $('#travail-libre').value = ''; dessinerTravaux(); }
+  if (t) { travaux.push({ texte: t, neuf: true }); $('#travail-libre').value = ''; dessinerTravaux(); }
 }
 $('#btn-ajouter').addEventListener('click', ajouterLibre);
 $('#travail-libre').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ajouterLibre(); } });
 function dessinerTravaux() {
-  $('#travaux').innerHTML = travaux.map((t, i) => `<li><span>${esc(t.texte.toUpperCase())}</span><button type="button" data-i="${i}" aria-label="Retirer">✕</button></li>`).join('');
+  $('#travaux').innerHTML = travaux.map((t, i) => `<li class="${t.neuf ? 'neuf' : ''}"><span>${esc(t.texte.toUpperCase())}</span>${t.minutes ? `<small>${t.minutes} min</small>` : ''}<button type="button" data-i="${i}" aria-label="Retirer">✕</button></li>`).join('');
+  travaux.forEach((t) => delete t.neuf);
+  voir('#travaux-vide', !travaux.length);
+  $('#etiquette-travaux').textContent = `${travaux.length} ${travaux.length > 1 ? 'travaux' : 'travail'}`;
+  dessinerCatalogue();
+  majResume();
 }
 $('#travaux').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { travaux.splice(+b.dataset.i, 1); dessinerTravaux(); } });
 
+function majResume() {
+  if (!etat) return;
+  const c = choixClient(), v = choixVehicule();
+  const km = $('#formulaire').elements.j_km.value;
+  $('#resume').innerHTML = [
+    `<span class="${c ? 'existant' : 'nouveau'}">${c ? 'Client existant' : 'Nouveau client'}</span>`,
+    `<span class="${v ? 'existant' : 'nouveau'}">${v ? 'Véhicule existant' : 'Nouveau véhicule'}</span>`,
+    `<span>Job card · ${travaux.length} ${travaux.length > 1 ? 'travaux' : 'travail'}</span>`,
+    km ? `<span>${Number(km).toLocaleString('fr-FR')} km</span>` : '',
+  ].join('');
+}
+$('#formulaire').elements.j_km.addEventListener('input', majResume);
+
 // ---------- Création ----------
+document.addEventListener('keydown', (e) => { if (vue === 'verif' && (e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); $('#formulaire').requestSubmit(); } });
 $('#formulaire').addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target.elements;
-  const clientExistant = document.querySelector('input[name="choix_c"]:checked')?.value || idsDejaCrees.client || '';
-  const vehiculeExistant = document.querySelector('input[name="choix_v"]:checked')?.value || idsDejaCrees.vehicule || '';
+  const clientExistant = choixClient() || idsDejaCrees.client || '';
+  const vehiculeExistant = choixVehicule() || idsDejaCrees.vehicule || '';
   if (!clientExistant && !f.c_nom_complet.value.trim()) return messages($('#messages'), [['erreur', 'Le nom du client est obligatoire.']]);
   if (!vehiculeExistant && (!f.v_plaque.value.trim() || !f.v_marque.value.trim() || !f.v_modele.value.trim())) return messages($('#messages'), [['erreur', 'Plaque, marque et modèle sont obligatoires.']]);
   const valeurs = (prefixe) => Object.fromEntries([...f].filter((el) => el.name?.startsWith(prefixe)).map((el) => [el.name.slice(2), el.type === 'checkbox' ? el.checked : el.value]));
-  const pdfOuImage = fichiers[0];
+  const premiere = fichiers[0];
   const corps = {
     client: { ...valeurs('c_'), id_existant: clientExistant },
     vehicule: { ...valeurs('v_'), id_existant: vehiculeExistant },
     jobcard: { km: f.j_km.value, travaux },
-    carte: pdfOuImage ? { nom: pdfOuImage.nom, donnees: pdfOuImage.donnees } : null,
+    carte: premiere ? { nom: premiere.nom, donnees: premiere.donnees } : null,
   };
   $('#btn-creer').disabled = true;
-  voir('#attente', true); $('#attente-texte').textContent = 'Création dans Odoo…';
+  voir('#voile', true);
   try {
     const r = await api('/api/creer', corps);
-    voir('#formulaire', false);
+    compteur(1);
+    const plaque = $('#plaque-vue').textContent;
     $('#resultat').innerHTML = `
-      <div class="messages"><div class="succes">✔ Job card <b>${esc(r.jobcard.numero)}</b> créée${r.travaux.length ? ' avec ' + r.travaux.length + (r.travaux.length > 1 ? ' travaux' : ' travail') : ''}.</div>
-      ${r.avertissements.map((a) => `<div class="alerte">⚠ ${esc(a)}</div>`).join('')}</div>
-      <p><a href="${esc(r.jobcard.lien)}" target="_blank" rel="noopener">Ouvrir la job card</a> ·
-         <a href="${esc(r.client.lien)}" target="_blank" rel="noopener">le client</a> ·
-         <a href="${esc(r.vehicule.lien)}" target="_blank" rel="noopener">le véhicule</a></p>
-      <div class="actions"><button type="button" class="principal" id="btn-suivante">Carte grise suivante</button></div>`;
-    voir('#resultat', true);
+      <svg class="coche-anim" viewBox="0 0 100 100" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="50" r="45"/><path d="M30 52l13 13 27-29"/></svg>
+      <h1>C'est dans Odoo !</h1>
+      <p style="color:var(--doux);margin:0">${esc(plaque)} · ${r.travaux.length ? r.travaux.length + (r.travaux.length > 1 ? ' travaux' : ' travail') : 'sans travaux'}</p>
+      <div class="numero-jc">${esc(r.jobcard.numero)}</div>
+      <div class="liens">
+        <a href="${esc(r.jobcard.lien)}" target="_blank" rel="noopener"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-.5-.5-2.5z"/></svg>Job card<small>ouvrir dans Odoo</small></a>
+        <a href="${esc(r.client.lien)}" target="_blank" rel="noopener"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Client<small>fiche contact</small></a>
+        <a href="${esc(r.vehicule.lien)}" target="_blank" rel="noopener"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 13l2-5.5A2 2 0 0 1 6.9 6h10.2a2 2 0 0 1 1.9 1.5L21 13v5a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-1H7v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 13h18"/><circle cx="7" cy="15.5" r="1"/><circle cx="17" cy="15.5" r="1"/></svg>Véhicule<small>parc automobile</small></a>
+      </div>
+      <div class="messages">${r.avertissements.map((a) => `<div class="msg alerte"><span>${esc(a)}</span></div>`).join('')}</div>
+      <button type="button" class="btn principal" id="btn-suivante">Carte grise suivante →</button>
+      <p class="astuce-suite">Astuce : glissez directement la carte suivante sur cette page.</p>`;
+    afficher('fin');
     $('#btn-suivante').onclick = recommencer;
+    $('#btn-suivante').focus();
   } catch (err) {
     if (err.ids) idsDejaCrees = { ...idsDejaCrees, ...err.ids };
     messages($('#messages'), [['erreur', esc(err.message)]]);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   } finally {
     $('#btn-creer').disabled = false;
-    voir('#attente', false);
+    voir('#voile', false);
   }
 });
 
 function recommencer() {
   fichiers = []; etat = null; travaux = []; idsDejaCrees = {};
   $('#fichier').value = '';
-  voir('#formulaire', false); voir('#resultat', false); voir('#zone-depot', true);
   messages($('#messages-haut'), []);
+  afficher('depot');
 }
 $('#btn-annuler').addEventListener('click', recommencer);
 
 // ---------- Réglages ----------
+function statut(r) {
+  const s = $('#statut');
+  s.className = 'statut ' + (r.complet ? 'pret' : 'config');
+  s.textContent = r.complet ? 'Prêt' : 'À configurer';
+}
 async function ouvrirReglages() {
   const r = await api('/api/reglages');
   const f = $('#form-reglages').elements;
@@ -424,7 +811,7 @@ async function ouvrirReglages() {
 }
 async function enregistrer() {
   const f = $('#form-reglages').elements;
-  await api('/api/reglages', { odoo: { url: f.url.value, db: f.db.value, login: f.login.value, api_key: f.api_key.value }, anthropic_key: f.anthropic_key.value });
+  statut(await api('/api/reglages', { odoo: { url: f.url.value, db: f.db.value, login: f.login.value, api_key: f.api_key.value }, anthropic_key: f.anthropic_key.value }));
 }
 $('#btn-reglages').addEventListener('click', ouvrirReglages);
 $('#btn-enregistrer').addEventListener('click', async () => {
@@ -436,13 +823,14 @@ $('#btn-tester').addEventListener('click', async () => {
   try {
     await enregistrer();
     const t = await api('/api/tester', {});
-    messages($('#messages-reglages'), [t.odoo, t.ia].map((x) => [x.ok ? 'succes' : 'erreur', (x.ok ? '✔ ' : '✖ ') + esc(x.message)]));
+    messages($('#messages-reglages'), [t.odoo, t.ia].map((x) => [x.ok ? 'succes' : 'erreur', esc(x.message)]));
     if (t.odoo.ok) chargerCatalogue();
   } catch (e) { messages($('#messages-reglages'), [['erreur', esc(e.message)]]); }
 });
 
-// Premier lancement : ouvrir les réglages
-api('/api/reglages').then((r) => { if (!r.complet) ouvrirReglages(); else chargerCatalogue(); });
+// Démarrage : premier lancement → réglages
+compteur();
+api('/api/reglages').then((r) => { statut(r); if (!r.complet) ouvrirReglages(); else chargerCatalogue(); });
 </script>
 </body>
 </html>
