@@ -127,3 +127,30 @@ test('page de l\'écran servie sans compte', async () => {
   assert.equal(r.status, 200);
   assert.match(await r.text(), /ecran\.js/);
 });
+
+test('photo du mécanicien : ajoutée par l\'administrateur, affichée sur l\'écran par son lien seulement', async () => {
+  const mid = (await A('POST', '/users', { name: 'Kevin', role: 'mechanic', pin: '4321' })).data.id;
+  // petite image PNG (1 × 1 pixel)
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  const up = (body, tok = admin) => fetch(`${ROOT}/api/users/${mid}/photo`, { method: 'POST', headers: { 'Content-Type': 'image/png', Authorization: `Bearer ${tok}` }, body });
+  assert.equal((await up(Buffer.from('<svg onload=alert(1)>'))).status, 400, 'pas de SVG ni de faux fichier');
+  const r = await up(png);
+  assert.equal(r.status, 200);
+  const v = (await r.json()).photo_version;
+  assert.ok(v);
+  const mtok = (await call('POST', '/api/kiosk/login', { user_id: mid })).data.token;
+  assert.equal((await up(png, mtok)).status, 403, 'un mécanicien ne change pas les photos');
+
+  const token = new URL((await A('GET', '/workshop-screen')).data.url).searchParams.get('t');
+  const b = (await call('GET', `/ecran-api/${token}`)).data;
+  assert.equal(b.mechanics.find((m) => m.id === mid).photo_version, v);
+  const img = await fetch(`${ROOT}/ecran-api/${token}/photo/${mid}`);
+  assert.equal(img.status, 200);
+  assert.equal(img.headers.get('content-type'), 'image/png');
+  assert.equal((await fetch(`${ROOT}/ecran-api/mauvais/photo/${mid}`)).status, 404, 'sans le bon lien : rien');
+  assert.equal((await fetch(`${ROOT}/api/users/${mid}/photo`)).status, 401, 'sans compte : rien');
+
+  assert.equal((await A('DELETE', `/users/${mid}/photo`)).status, 200);
+  assert.equal((await fetch(`${ROOT}/ecran-api/${token}/photo/${mid}`)).status, 404);
+  assert.equal((await call('GET', `/ecran-api/${token}`)).data.mechanics.find((m) => m.id === mid).photo_version, null);
+});

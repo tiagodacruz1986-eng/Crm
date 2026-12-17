@@ -30,7 +30,7 @@ import {
 } from './src/bills.js';
 import { mountLive, stageFromStatus, ensureLink, publicUrl, publish as livePublish } from './src/live.js';
 import { kioskLines, isIntervention, stopLineTimers, stopOrderTimers, workStats } from './src/worktime.js';
-import { screenBoard, screenToken, renewScreenToken, checkScreenToken } from './src/screen.js';
+import { screenBoard, screenToken, renewScreenToken, checkScreenToken, saveUserPhoto, deleteUserPhoto, userPhotoFile } from './src/screen.js';
 import { publicOdooConfig, saveOdooConfig, testConnection, runImport, importBrandLogos, job as odooJob } from './src/odoo.js';
 import { chat, meeting, clearHistory, aiConfigured, apiKeyStatus, saveApiKey, removeApiKey, isAiServiceError, maskKeys } from './src/claude.js';
 import { saveLogo, deleteLogo, logoFile, cleanLayout, saveBackground, deleteBackground } from './src/branding.js';
@@ -62,7 +62,7 @@ app.use(['/api/auth', '/api/kiosk/login', '/api/kiosk/badge', '/site-api'], expr
 app.use(/^\/live-api\/[^/]+\/(posts|stage|lines)/, express.json({ limit: '50kb' }));
 // Dépôts de fichiers (pièces jointes, factures fournisseurs, images) : le fichier est lu tel quel, octet pour octet —
 // sans passer par les lecteurs JSON / texte ci-dessous, qui altéraient les fichiers .txt, .csv, .xml et refusaient les .json
-const UPLOAD_ROUTES = /^\/(api\/(bills\/upload|archives\/upload|wheels\/vehicle\/\d+\/[a-z]+\/photo\/|kiosk\/orders\/\d+\/wheels\/[a-z]+\/photo\/|attachments\/|studio\/files\/|brands\/logo|website\/images|social\/images|settings\/(logo|home-bg)|live\/\d+\/upload)|live-api\/[^/]+\/upload)/;
+const UPLOAD_ROUTES = /^\/(api\/(bills\/upload|archives\/upload|wheels\/vehicle\/\d+\/[a-z]+\/photo\/|kiosk\/orders\/\d+\/wheels\/[a-z]+\/photo\/|attachments\/|studio\/files\/|brands\/logo|users\/\d+\/photo|website\/images|social\/images|settings\/(logo|home-bg)|live\/\d+\/upload)|live-api\/[^/]+\/upload)/;
 const jsonBody = express.json({ limit: '20mb' });
 const textBody = express.text({ type: ['text/*', 'application/xml'], limit: '20mb' });
 app.use((req, res, next) => (UPLOAD_ROUTES.test(req.path) ? next() : jsonBody(req, res, (e) => (e ? next(e) : textBody(req, res, next)))));
@@ -166,6 +166,12 @@ app.get('/ecran-api/:token', (req, res) => {
   res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer' });
   if (!checkScreenToken(req.params.token)) return res.status(404).json({ error: 'Ce lien d\'écran n\'est plus valide. Demandez le nouveau lien au bureau.' });
   try { res.json(screenBoard()); } catch (e) { console.error('Écran atelier', e); res.status(500).json({ error: 'Erreur du serveur' }); }
+});
+// Photo d'un mécanicien affichée sur l'écran (seulement par le lien de l'écran)
+app.get('/ecran-api/:token/photo/:id', (req, res) => {
+  const f = checkScreenToken(req.params.token) && /^\d{1,9}$/.test(req.params.id) ? userPhotoFile(Number(req.params.id)) : null;
+  if (!f) return res.status(404).end();
+  res.set({ 'Content-Type': f.type, 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' }).sendFile(f.file);
 });
 app.use(express.static(path.resolve('public')));
 
@@ -1299,7 +1305,7 @@ api.get('/users', (req, res) => {
     const cost = can(req.user, 'presences', 'manager') || can(req.user, 'comptabilite', 'read');
     return res.json(all(`SELECT id, name, role, color, active, job_title${cost ? ', hourly_cost' : ''} FROM users ORDER BY active DESC, role, name`));
   }
-  res.json(all(`SELECT id, name, email, role, color, hourly_cost, active, job_title, last_login, pin_hash IS NOT NULL AS has_pin,
+  res.json(all(`SELECT id, name, email, role, color, hourly_cost, active, job_title, last_login, CASE WHEN photo_ext IS NOT NULL THEN photo_version END AS photo_version, pin_hash IS NOT NULL AS has_pin,
       permissions, badge, invite_hash IS NOT NULL AND invite_expires > strftime('%Y-%m-%dT%H:%M:%fZ','now') AS invited, password_hash IS NOT NULL AS has_password
     FROM users ORDER BY active DESC, role, name`).map((u) => ({ ...u, permissions: normalizePerms(u.permissions ?? PRESETS.bureau.perms) })));
 });
@@ -1394,6 +1400,14 @@ api.put('/users/:id', adminOnly, wrap((req) => {
   if (off || data.pin_hash) run("DELETE FROM sessions WHERE user_id=? AND kind='kiosk'", id);
   return { ok: true };
 }));
+// Photo de la personne (écran de l'atelier) : ajoutée ou retirée par l'administrateur, visible par le personnel
+api.get('/users/:id/photo', (req, res) => {
+  const f = userPhotoFile(Number(req.params.id));
+  if (!f) return res.status(404).end();
+  res.set({ 'Content-Type': f.type, 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff' }).sendFile(f.file);
+});
+api.post('/users/:id/photo', adminOnly, rawBody, wrap((req) => saveUserPhoto(Number(req.params.id), Buffer.isBuffer(req.body) ? req.body : null)));
+api.delete('/users/:id/photo', adminOnly, wrap((req) => deleteUserPhoto(Number(req.params.id))));
 api.post('/users/:id/invite', adminOnly, wrap((req) => inviteUser(req, Number(req.params.id), req.body.send)));
 api.get('/me', (req, res) => {
   const { permissions, token, ...u } = req.user;

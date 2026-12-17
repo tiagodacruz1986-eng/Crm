@@ -3,8 +3,45 @@
 // le temps prévu par le gérant et le temps déjà passé, intervention par intervention.
 // En lecture seule, et sans rien de confidentiel : ni nom de client, ni téléphone, ni prix.
 import crypto from 'node:crypto';
-import { all, get, getSettings, setSetting, localDateTime, today } from './db.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { db, all, get, run, dataDir, getSettings, setSetting, localDateTime, today } from './db.js';
 import { orderTimes, isOver } from './worktime.js';
+import { sniff } from './brands.js';
+import { BusinessError } from './business.js';
+
+// ---------- Photo des mécaniciens (fiche utilisateur ; affichée sur l'écran de l'atelier) ----------
+if (!all('PRAGMA table_info(users)').some((c) => c.name === 'photo_ext')) db.exec('ALTER TABLE users ADD COLUMN photo_ext TEXT');
+if (!all('PRAGMA table_info(users)').some((c) => c.name === 'photo_version')) db.exec('ALTER TABLE users ADD COLUMN photo_version TEXT');
+const PHOTO_DIR = path.join(dataDir, 'user-photos');
+const PHOTO_TYPES = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' };
+const photoName = (id, ext) => `user-${Number(id)}.${ext}`;
+
+export function saveUserPhoto(id, buf) {
+  if (!get('SELECT 1 FROM users WHERE id=?', id)) throw new BusinessError('Utilisateur introuvable', 404);
+  if (!Buffer.isBuffer(buf) || !buf.length) throw new BusinessError('Fichier vide');
+  if (buf.length > 5 * 1024 * 1024) throw new BusinessError('Photo trop lourde (5 Mo maximum)');
+  const ext = sniff(buf);
+  if (!ext) throw new BusinessError('Format non pris en charge : utilisez une photo JPEG, PNG ou WebP');
+  fs.mkdirSync(PHOTO_DIR, { recursive: true });
+  for (const e of Object.keys(PHOTO_TYPES)) fs.rmSync(path.join(PHOTO_DIR, photoName(id, e)), { force: true });
+  fs.writeFileSync(path.join(PHOTO_DIR, photoName(id, ext)), buf);
+  const version = String(Date.now());
+  run('UPDATE users SET photo_ext=?, photo_version=? WHERE id=?', ext, version, id);
+  return { photo_version: version };
+}
+export function deleteUserPhoto(id) {
+  for (const e of Object.keys(PHOTO_TYPES)) fs.rmSync(path.join(PHOTO_DIR, photoName(id, e)), { force: true });
+  run('UPDATE users SET photo_ext=NULL, photo_version=NULL WHERE id=?', id);
+  return { ok: true };
+}
+/** Fichier de la photo d'un utilisateur, ou null. */
+export function userPhotoFile(id) {
+  const u = get('SELECT photo_ext FROM users WHERE id=?', Number(id));
+  if (!u?.photo_ext || !PHOTO_TYPES[u.photo_ext]) return null;
+  const file = path.join(PHOTO_DIR, photoName(id, u.photo_ext));
+  return fs.existsSync(file) ? { file, type: PHOTO_TYPES[u.photo_ext] } : null;
+}
 
 const KEY = 'workshop_screen';
 const r4 = (n) => Math.round((Number(n) || 0) * 1e4) / 1e4;
@@ -60,7 +97,7 @@ export function screenBoard(now = localDateTime()) {
     };
   }).sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || (a.promised_at || '9999').localeCompare(b.promised_at || '9999') || a.id - b.id);
 
-  const mechanics = all(`SELECT u.id, u.name, u.color,
+  const mechanics = all(`SELECT u.id, u.name, u.color, u.job_title, CASE WHEN u.photo_ext IS NOT NULL THEN u.photo_version END AS photo_version,
       (SELECT start FROM time_entries t WHERE t.user_id=u.id AND t.kind='presence' AND t.end IS NULL ORDER BY start DESC LIMIT 1) AS present_since,
       (SELECT document_id || ':' || COALESCE(line_id, '') || ':' || start FROM time_entries t WHERE t.user_id=u.id AND t.kind='work' AND t.end IS NULL ORDER BY start DESC LIMIT 1) AS working
     FROM users u WHERE u.active=1 AND (u.role='mechanic' OR EXISTS (SELECT 1 FROM documents d WHERE d.mechanic_id=u.id AND d.type='order' AND d.status IN ('open','in_progress','waiting_parts')))
@@ -76,7 +113,7 @@ export function screenBoard(now = localDateTime()) {
     const appointments = all(`SELECT a.start, a.end, a.title, a.status, v.plate, v.make, v.model, d.number AS document_number FROM appointments a
       LEFT JOIN vehicles v ON v.id=a.vehicle_id LEFT JOIN documents d ON d.id=a.document_id
       WHERE a.mechanic_id=? AND substr(a.start,1,10)=? AND COALESCE(a.status,'') NOT IN ('cancelled','no_show') ORDER BY a.start`, u.id, day);
-    return { id: u.id, name: u.name, color: u.color, present: !!u.present_since, current, appointments };
+    return { id: u.id, name: u.name, color: u.color, job_title: u.job_title || '', photo_version: u.photo_version || null, present: !!u.present_since, current, appointments };
   });
   const known = new Set(mechanics.map((m) => m.id));
   for (const o of orders) if (!known.has(o.mechanic_id)) o.mechanic_id = null; // mécanicien désactivé : « À attribuer »

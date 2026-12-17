@@ -82,7 +82,7 @@ export const Workshop = {
       </div>
     </div>
     <Modal v-if="screen" title="Écran de l'atelier" @close="screen = null">
-      <p>Ouvrez ce lien sur la télévision (ou l'ordinateur) de l'atelier : une colonne par mécanicien, avec pour chaque OR le <b>temps prévu</b> et le <b>temps passé</b>, intervention par intervention. Mise à jour toute seule toutes les 15 secondes ; double-clic pour le plein écran.</p>
+      <p>Ouvrez ce lien sur la télévision (ou l'ordinateur) de l'atelier : les mécaniciens en haut (photo, ce qu'ils pointent, chrono), puis les OR en colonnes <b>Assigné · En réparation · En attente · À facturer</b>, avec le logo de la marque, le mécanicien, l'étape du suivi et le <b>temps passé / temps prévu</b>, intervention par intervention. La photo de chaque mécanicien s'ajoute dans Paramètres → Utilisateurs. Mise à jour toute seule toutes les 15 secondes ; double-clic pour le plein écran.</p>
       <p class="muted small">Pas besoin de compte : le lien suffit. L'écran n'affiche ni nom de client, ni téléphone, ni prix. Si le lien a été partagé par erreur, « Nouveau lien » désactive l'ancien.</p>
       <label>Lien de l'écran<input :value="screen.url" readonly @focus="$event.target.select()"></label>
       <img :src="'/api/qr.svg?text=' + encodeURIComponent(screen.url)" alt="QR code du lien" style="width:200px;margin:10px auto;display:block">
