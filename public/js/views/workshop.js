@@ -1,5 +1,6 @@
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue';
-import { GET, POST, PUT, DEL, act, money, date, time, hours, today, addDays, STATUS, store } from '../api.js';
+import { GET, POST, PUT, DEL, act, toast, money, date, time, hours, today, addDays, STATUS, store } from '../api.js';
+import { can } from '../apps.js';
 import { go } from '../router.js';
 
 const COLS = [
@@ -34,7 +35,16 @@ export const Workshop = {
     // Temps pointé au-delà du temps prévu : affiché en rouge sur la fiche
     // (le temps pointé sur des interventions sans temps prévu n'est pas comparé)
     const timeOver = (o) => o.hours_planned > 0 && (o.hours_spent || 0) - (o.hours_unplanned || 0) - o.hours_planned > 1 / 120;
-    return { timeOver, moveTo, STAGE_KEYS, STAGE_LABEL, COLS, byCol, over, drop, go, money, date, time, hours, isLate, mech, mechanics, setDrag: (o) => { dragged = o; } };
+    // Écran de l'atelier (télévision) : lien secret en lecture seule, réservé aux administrateurs de l'Atelier
+    const screen = ref(null);
+    const canScreen = computed(() => can('atelier', 'manager'));
+    const openScreen = async () => { screen.value = await act(() => GET('/workshop-screen')); };
+    const renewScreen = async () => {
+      if (!confirm('Créer un nouveau lien ? L’ancien lien ne fonctionnera plus : il faudra ouvrir le nouveau sur la télévision de l’atelier.')) return;
+      screen.value = await act(() => POST('/workshop-screen/renew'), 'Nouveau lien créé');
+    };
+    const copyScreen = () => { navigator.clipboard?.writeText(screen.value.url); toast('Lien copié'); };
+    return { screen, canScreen, openScreen, renewScreen, copyScreen, timeOver, moveTo, STAGE_KEYS, STAGE_LABEL, COLS, byCol, over, drop, go, money, date, time, hours, isLate, mech, mechanics, setDrag: (o) => { dragged = o; } };
   },
   template: `
   <div>
@@ -43,6 +53,7 @@ export const Workshop = {
       <div class="btns">
         <ModuleTools module="atelier"/>
         <select v-model="mech" style="width:auto"><option value="">Tous les mécaniciens</option><option v-for="[id, n] in mechanics" :value="String(id)">{{ n }}</option></select>
+        <button v-if="canScreen" class="btn" @click="openScreen" title="Lien à ouvrir sur la télévision de l'atelier"><Icon name="monitor" class="ti"/> Écran atelier</button>
         <a class="btn" href="#/documents/order">Liste des OR</a>
         <a class="btn primary" href="#/new/order">+ Nouvel OR</a>
       </div>
@@ -70,6 +81,17 @@ export const Workshop = {
         </div>
       </div>
     </div>
+    <Modal v-if="screen" title="Écran de l'atelier" @close="screen = null">
+      <p>Ouvrez ce lien sur la télévision (ou l'ordinateur) de l'atelier : une colonne par mécanicien, avec pour chaque OR le <b>temps prévu</b> et le <b>temps passé</b>, intervention par intervention. Mise à jour toute seule toutes les 15 secondes ; double-clic pour le plein écran.</p>
+      <p class="muted small">Pas besoin de compte : le lien suffit. L'écran n'affiche ni nom de client, ni téléphone, ni prix. Si le lien a été partagé par erreur, « Nouveau lien » désactive l'ancien.</p>
+      <label>Lien de l'écran<input :value="screen.url" readonly @focus="$event.target.select()"></label>
+      <img :src="'/api/qr.svg?text=' + encodeURIComponent(screen.url)" alt="QR code du lien" style="width:200px;margin:10px auto;display:block">
+      <template #foot>
+        <button class="btn danger" @click="renewScreen" style="margin-right:auto">Nouveau lien</button>
+        <button class="btn" @click="copyScreen"><Icon name="copy" class="ti"/> Copier</button>
+        <a class="btn primary" :href="screen.url" target="_blank" rel="noopener">Ouvrir l'écran</a>
+      </template>
+    </Modal>
   </div>`,
 };
 

@@ -30,6 +30,7 @@ import {
 } from './src/bills.js';
 import { mountLive, stageFromStatus, ensureLink, publicUrl, publish as livePublish } from './src/live.js';
 import { kioskLines, isIntervention, stopLineTimers, stopOrderTimers, workStats } from './src/worktime.js';
+import { screenBoard, screenToken, renewScreenToken, checkScreenToken } from './src/screen.js';
 import { publicOdooConfig, saveOdooConfig, testConnection, runImport, importBrandLogos, job as odooJob } from './src/odoo.js';
 import { chat, meeting, clearHistory, aiConfigured, apiKeyStatus, saveApiKey, removeApiKey, isAiServiceError, maskKeys } from './src/claude.js';
 import { saveLogo, deleteLogo, logoFile, cleanLayout, saveBackground, deleteBackground } from './src/branding.js';
@@ -76,7 +77,7 @@ app.use('/vendor/fonts/inter.woff2', express.static(nm('@fontsource-variable/int
 app.use('/vendor/fonts/space-grotesk.woff2', express.static(nm('@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2')));
 app.use('/vendor/fonts/instrument-serif.woff2', express.static(nm('@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2')));
 // Jeu d'icônes (Lucide) limité aux icônes utilisées, servi comme module JS
-const ICONS = ['Reply', 'Snowflake', 'LayoutDashboard', 'Bot', 'AlarmClock', 'Mail', 'Wrench', 'CalendarDays', 'Timer', 'FileText', 'Receipt', 'Users', 'Car', 'Package', 'ShoppingCart', 'Factory', 'Landmark', 'BookOpen', 'Settings', 'Search', 'Plus', 'Menu', 'Home', 'Moon', 'Sun', 'Smartphone', 'MonitorSmartphone', 'Download', 'LogOut', 'Sparkles', 'Mic', 'MicOff', 'Send', 'X', 'Volume2', 'Square', 'NotebookPen', 'CalendarCheck', 'Zap', 'TrendingUp', 'Wallet', 'Gauge', 'Bell', 'Tablet', 'History', 'Scan', 'List', 'VolumeX', 'MessageCircle', 'PhoneOff', 'AudioLines', 'Pin', 'Brain', 'ListTodo', 'UserCheck', 'Contact', 'ShieldCheck', 'UserPlus', 'Link', 'Copy', 'Clock', 'LogIn', 'ScanLine', 'ChartColumn', 'LayoutGrid', 'KeyRound', 'ChevronRight', 'ArrowLeft', 'CircleUser', 'PanelLeft', 'Briefcase', 'Pencil', 'Trash2', 'Check', 'Image', 'Upload', 'Coffee', 'Sunrise', 'Moon', 'Delete', 'Handshake', 'Globe', 'Megaphone', 'Eye', 'EyeOff', 'ArrowUp', 'ArrowDown', 'ExternalLink', 'Star', 'Trophy', 'ThumbsDown', 'Lightbulb', 'Phone', 'CalendarClock', 'WandSparkles', 'Rocket', 'Undo2', 'Kanban', 'CircleCheck', 'Play', 'Pause', 'TriangleAlert', 'User', 'Paperclip', 'Inbox', 'Lock', 'Banknote', 'RefreshCw', 'Headphones', 'Camera', 'Save', 'CircleX', 'ClipboardList', 'ThumbsUp', 'Hammer', 'Palette', 'Plug', 'Ban', 'Notebook', 'Radio', 'Repeat', 'MessageSquare', 'Type', 'Hash', 'SquareCheck', 'CircleDot', 'Printer', 'Keyboard', 'Folder', 'Wifi', 'MapPin', 'Tag', 'Hourglass', 'Flag', 'Target', 'House', 'CircleHelp', 'PenLine', 'PartyPopper', 'Laptop', 'Info'];
+const ICONS = ['Reply', 'Snowflake', 'LayoutDashboard', 'Bot', 'AlarmClock', 'Mail', 'Wrench', 'CalendarDays', 'Timer', 'FileText', 'Receipt', 'Users', 'Car', 'Package', 'ShoppingCart', 'Factory', 'Landmark', 'BookOpen', 'Settings', 'Search', 'Plus', 'Menu', 'Home', 'Moon', 'Sun', 'Smartphone', 'MonitorSmartphone', 'Download', 'LogOut', 'Sparkles', 'Mic', 'MicOff', 'Send', 'X', 'Volume2', 'Square', 'NotebookPen', 'CalendarCheck', 'Zap', 'TrendingUp', 'Wallet', 'Gauge', 'Bell', 'Tablet', 'History', 'Scan', 'List', 'VolumeX', 'MessageCircle', 'PhoneOff', 'AudioLines', 'Pin', 'Brain', 'ListTodo', 'UserCheck', 'Contact', 'ShieldCheck', 'UserPlus', 'Link', 'Copy', 'Clock', 'LogIn', 'ScanLine', 'ChartColumn', 'LayoutGrid', 'KeyRound', 'ChevronRight', 'ArrowLeft', 'CircleUser', 'PanelLeft', 'Briefcase', 'Pencil', 'Trash2', 'Check', 'Image', 'Upload', 'Coffee', 'Sunrise', 'Moon', 'Delete', 'Handshake', 'Globe', 'Megaphone', 'Eye', 'EyeOff', 'ArrowUp', 'ArrowDown', 'ExternalLink', 'Star', 'Trophy', 'ThumbsDown', 'Lightbulb', 'Phone', 'CalendarClock', 'WandSparkles', 'Rocket', 'Undo2', 'Kanban', 'CircleCheck', 'Play', 'Pause', 'TriangleAlert', 'User', 'Paperclip', 'Inbox', 'Lock', 'Banknote', 'RefreshCw', 'Headphones', 'Camera', 'Save', 'CircleX', 'ClipboardList', 'ThumbsUp', 'Hammer', 'Palette', 'Plug', 'Ban', 'Notebook', 'Radio', 'Repeat', 'MessageSquare', 'Type', 'Hash', 'SquareCheck', 'CircleDot', 'Printer', 'Keyboard', 'Folder', 'Wifi', 'MapPin', 'Tag', 'Hourglass', 'Flag', 'Target', 'House', 'CircleHelp', 'PenLine', 'PartyPopper', 'Laptop', 'Info', 'Monitor'];
 let iconModule = null;
 app.get('/vendor/icons.js', async (req, res) => {
   if (!iconModule) {
@@ -106,7 +107,7 @@ function serviceWorker() {
   const pub = path.resolve('public');
   const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(path.join(dir, d.name)) : [path.join(dir, d.name)]));
   const files = ['js', 'css', 'icons', 'img'].flatMap((d) => walk(path.join(pub, d)))
-    .filter((f) => !/[\\/](suivi)\.(js|css)$/.test(f))
+    .filter((f) => !/[\\/](suivi|ecran)\.(js|css)$/.test(f))
     .map((f) => '/' + path.relative(pub, f).split(path.sep).join('/'));
   const urls = ['/', '/kiosk.html', '/installer.html', '/manifest.webmanifest', '/kiosk.webmanifest', '/vendor/vue.js', '/vendor/marked.js', '/vendor/purify.js', '/vendor/icons.js', '/vendor/fonts/inter.woff2', '/vendor/fonts/space-grotesk.woff2', '/vendor/fonts/instrument-serif.woff2', ...files];
   const hash = crypto.createHash('sha1');
@@ -159,6 +160,12 @@ app.get('/logo', (req, res) => {
   const l = logoFile();
   if (!l) return res.status(404).end();
   res.set('Cache-Control', 'public, max-age=300').set('X-Content-Type-Options', 'nosniff').type(l.type).sendFile(l.file);
+});
+// Écran de l'atelier (télévision) : lecture seule, par lien secret, sans compte — ni client, ni prix
+app.get('/ecran-api/:token', (req, res) => {
+  res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer' });
+  if (!checkScreenToken(req.params.token)) return res.status(404).json({ error: 'Ce lien d\'écran n\'est plus valide. Demandez le nouveau lien au bureau.' });
+  try { res.json(screenBoard()); } catch (e) { console.error('Écran atelier', e); res.status(500).json({ error: 'Erreur du serveur' }); }
 });
 app.use(express.static(path.resolve('public')));
 
@@ -712,6 +719,12 @@ api.post('/appointments/:id/order', wrap((req) => {
   logMessage('document', id, '📄 Ordre de réparation créé depuis le rendez-vous (arrivée du véhicule)', req.user.id, 'system');
   return { id };
 }));
+
+// ---------- Écran de l'atelier ----------
+// Le lien à ouvrir sur la télévision de l'atelier ; « renew » le remplace (l'ancien cesse de fonctionner)
+const screenLink = (req, token) => ({ url: `${publicUrl(req)}/ecran.html?t=${token}` });
+api.get('/workshop-screen', needManager('atelier'), wrap((req) => screenLink(req, screenToken())));
+api.post('/workshop-screen/renew', needManager('atelier'), wrap((req) => screenLink(req, renewScreenToken())));
 
 // ---------- Documents ----------
 api.get('/documents', (req, res) => {
@@ -1391,7 +1404,7 @@ api.get('/attendance', (req, res) => res.json(listAttendance(req.query)));
 api.post('/attendance', needManager('presences'), wrap((req) => ({ id: saveAttendance(req.body) })));
 api.put('/attendance/:id', needManager('presences'), wrap((req) => ({ id: saveAttendance({ ...req.body }, Number(req.params.id)) })));
 api.delete('/attendance/:id', needManager('presences'), wrap((req) => { run("DELETE FROM time_entries WHERE id=? AND kind='presence'", req.params.id); return { ok: true }; }));
-const publicSettings = () => { const { odoo, smtp, bills_inbox, bills_inbox_status, archive_inbox, archive_inbox_status, replies_inbox, replies_inbox_status, copilot, social, ...s } = getSettings(); return { ...s, options: options(), attendance: attendanceConfig(), home: s.home || {} }; };
+const publicSettings = () => { const { odoo, smtp, bills_inbox, bills_inbox_status, archive_inbox, archive_inbox_status, replies_inbox, replies_inbox_status, copilot, social, workshop_screen, ...s } = getSettings(); return { ...s, options: options(), attendance: attendanceConfig(), home: s.home || {} }; };
 api.get('/settings', (req, res) => res.json(publicSettings()));
 api.put('/settings', adminOnly, wrap((req) => {
   if (req.body.workshop !== undefined) {
