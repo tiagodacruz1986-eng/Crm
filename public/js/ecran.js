@@ -58,7 +58,7 @@ createApp({
       const others = o.workers.filter((w) => w !== own);
       return [o.workers.includes(own) ? 'en travail' : '', others.length ? (o.workers.includes(own) ? '+ ' : '') + others.join(', ') : ''].filter(Boolean).join(' ');
     };
-    // Date de livraison (« Promis pour » sur l'OR) : aujourd'hui, demain, ou le jour ; en retard / bientôt en couleur
+    // Date de livraison de l'OR : aujourd'hui, demain, ou le jour ; en retard / bientôt en couleur
     const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const delivery = (o) => {
       if (!o.promised_at) return { level: 'none', text: 'pas de date fixée', tag: '' };

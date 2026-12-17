@@ -69,7 +69,7 @@ export const Workshop = {
           <div class="row small">
             <span v-if="o.active_workers" class="live">{{ o.mechanic_name || 'en cours' }}</span>
             <span v-else class="muted">{{ o.mechanic_name || 'non assigné' }}</span>
-            <span :class="isLate(o) ? 'late' : 'muted'" v-if="o.promised_at"><Icon name="alarm-clock" class="ti"/> {{ date(o.promised_at) }} {{ time(o.promised_at) }}</span>
+            <span :class="isLate(o) ? 'late' : 'muted'" v-if="o.promised_at" :title="isLate(o) ? 'Date de livraison dépassée' : 'Date de livraison'"><Icon name="alarm-clock" class="ti"/> {{ date(o.promised_at) }} {{ time(o.promised_at) }}</span>
           </div>
           <div class="row small muted" style="margin-top:4px">
             <span v-if="o.hours_spent || o.hours_planned" :class="{ 'wt-over': timeOver(o) }" :title="timeOver(o) ? 'Temps prévu dépassé' : 'Temps pointé / temps prévu'"><Icon name="timer" class="ti"/> {{ hours(o.hours_spent) }}<template v-if="o.hours_planned"> / {{ hours(o.hours_planned) }}</template></span><span v-else></span>
@@ -82,7 +82,7 @@ export const Workshop = {
       </div>
     </div>
     <Modal v-if="screen" title="Écran de l'atelier" @close="screen = null">
-      <p>Ouvrez ce lien sur la télévision (ou l'ordinateur) de l'atelier : les mécaniciens en haut (photo, ce qu'ils pointent, chrono), puis les OR en colonnes <b>Assigné · En réparation · En attente · À facturer</b>, avec le logo de la marque, la <b>date de livraison</b> (« Promis pour »), le mécanicien, l'étape du suivi et le <b>temps passé / temps prévu</b>, intervention par intervention. La photo de chaque mécanicien s'ajoute dans Paramètres → Utilisateurs. Mise à jour toute seule toutes les 15 secondes ; double-clic pour le plein écran.</p>
+      <p>Ouvrez ce lien sur la télévision (ou l'ordinateur) de l'atelier : les mécaniciens en haut (photo, ce qu'ils pointent, chrono), puis les OR en colonnes <b>Assigné · En réparation · En attente · À facturer</b>, avec le logo de la marque, la <b>date de livraison</b>, le mécanicien, l'étape du suivi et le <b>temps passé / temps prévu</b>, intervention par intervention. La photo de chaque mécanicien s'ajoute dans Paramètres → Utilisateurs. Mise à jour toute seule toutes les 15 secondes ; double-clic pour le plein écran.</p>
       <p class="muted small">Pas besoin de compte : le lien suffit. L'écran n'affiche ni nom de client, ni téléphone, ni prix. Si le lien a été partagé par erreur, « Nouveau lien » désactive l'ancien.</p>
       <label>Lien de l'écran<input :value="screen.url" readonly @focus="$event.target.select()"></label>
       <img :src="'/api/qr.svg?text=' + encodeURIComponent(screen.url)" alt="QR code du lien" style="width:200px;margin:10px auto;display:block">
