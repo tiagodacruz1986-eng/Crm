@@ -722,7 +722,12 @@ api.post('/appointments/:id/order', wrap((req) => {
 
 // ---------- Écran de l'atelier ----------
 // Le lien à ouvrir sur la télévision de l'atelier ; « renew » le remplace (l'ancien cesse de fonctionner)
-const screenLink = (req, token) => ({ url: `${publicUrl(req)}/ecran.html?t=${token}` });
+// (logiciel ouvert sur le PC du garage par « localhost » : la télévision ne peut pas joindre cette adresse, on donne celle du réseau du garage)
+const screenLink = (req, token) => {
+  let base = publicUrl(req);
+  if (/^https?:\/\/(localhost|127\.|\[?::1\]?)/i.test(base) && process.env.INTERNET_SERVER !== '1') base = lanUrls(process.env.PORT || 3000)[0]?.replace(/\/+$/, '') || base;
+  return { url: `${base}/ecran.html?t=${token}` };
+};
 api.get('/workshop-screen', needManager('atelier'), wrap((req) => screenLink(req, screenToken())));
 api.post('/workshop-screen/renew', needManager('atelier'), wrap((req) => screenLink(req, renewScreenToken())));
 
