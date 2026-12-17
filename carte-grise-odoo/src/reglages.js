@@ -34,7 +34,7 @@ export function reglagesPublics() {
     anthropic: { cle: indice(r.anthropic_key) },
     projet_id: r.projet_id,
     analytique_id: r.analytique_id,
-    complet: Boolean(r.odoo.url && r.odoo.db && r.odoo.login && r.odoo.api_key && r.anthropic_key),
+    complet: Boolean(r.odoo.url && r.odoo.login && r.odoo.api_key && r.anthropic_key),
   };
 }
 

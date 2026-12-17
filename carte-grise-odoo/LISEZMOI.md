@@ -13,7 +13,7 @@ Rien n'est créé avant le clic sur **« Créer dans Odoo »**.
 1. Double-cliquez sur **`Installer-Carte-Grise-Odoo.bat`**. Le programme installe Node.js si besoin, puis crée le raccourci **« Carte Grise Odoo »** sur le bureau.
 2. Ouvrez le raccourci. Au premier lancement, la fenêtre **Réglages** s'ouvre :
    - **Adresse Odoo** : par exemple `https://autogap.odoo.com` ;
-   - **Base de données** et **identifiant** (l'e-mail de connexion à Odoo) ;
+   - **Base de données** (sur odoo.com → Se connecter → « Mes bases de données » ; laissez vide pour que le programme essaie de la trouver seul) et **identifiant** (l'e-mail de connexion à Odoo) ;
    - **Clé API Odoo** : dans Odoo, *Mon profil → Sécurité du compte → Nouvelle clé API* ;
    - **Clé Anthropic** (`sk-ant-…`) : c'est la clé qui permet à l'IA de lire la carte grise.
 3. Cliquez sur **Tester** (deux coches vertes), puis sur **Enregistrer**.

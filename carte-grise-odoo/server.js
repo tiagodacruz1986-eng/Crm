@@ -14,7 +14,8 @@ const PORT = Number(process.env.PORT) || 5199;
 const HOTES = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
 const MAX_CORPS = 40 * 1024 * 1024;
 
-const odooDepuisReglages = () => new Odoo(lireReglages().odoo);
+const memoriserBase = (db) => enregistrerReglages({ odoo: { db } });
+const odooDepuisReglages = () => new Odoo(lireReglages().odoo, memoriserBase);
 
 /** Propositions prêtes pour le formulaire à partir de la lecture de l'IA. */
 export function preparer(lecture) {
@@ -67,7 +68,7 @@ const actions = {
     const r = lireReglages();
     const resultat = { odoo: null, ia: null };
     try {
-      const odoo = new Odoo(r.odoo);
+      const odoo = new Odoo(r.odoo, memoriserBase);
       await odoo.connecter();
       const n = await odoo.appel('fleet.vehicle', 'search_count', [[]]);
       resultat.odoo = { ok: true, message: `Connecté à Odoo : ${n} véhicules dans le parc.` };

@@ -48,6 +48,8 @@ function correspond(r, domaine) {
   return domaine.every(terme);
 }
 
+let bases = null;
+
 before(async () => {
   reinitialiser();
   serveur = http.createServer((req, res) => {
@@ -56,7 +58,14 @@ before(async () => {
     req.on('end', () => {
       const { params } = JSON.parse(corps);
       const reponse = (result) => res.end(JSON.stringify({ jsonrpc: '2.0', id: 1, result }));
-      if (params.service === 'common') return reponse(params.args[2] === 'bonne-cle' ? 7 : false);
+      if (params.service === 'db') return bases === null ? res.end(JSON.stringify({ jsonrpc: '2.0', id: 1, error: { message: 'Access Denied', data: { message: 'Access Denied' } } })) : reponse(bases);
+      if (params.service === 'common') {
+        if (!['test', 'autogap-prod-123'].includes(params.args[0])) {
+          const message = `connection to server at "192.168.1.1", port 5432 failed: FATAL:  database "${params.args[0]}" does not exist`;
+          return res.end(JSON.stringify({ jsonrpc: '2.0', id: 1, error: { message: 'Odoo Server Error', data: { message } } }));
+        }
+        return reponse(params.args[2] === 'bonne-cle' ? 7 : false);
+      }
       const [, , , modele, methode, args, kwargs] = params.args;
       appels.push({ modele, methode, args });
       const table = (base[modele] ??= []);
@@ -183,4 +192,20 @@ test('doublons : par plaque, par VIN et conducteur proposé', async () => {
   assert.ok(d.clients.some((c) => c.id === 10), 'le conducteur actuel est proposé');
   const parVin = await chercherDoublons(odoo(), { plaque: '', vin: 'vf1r0300474880937' });
   assert.equal(parVin.vehicules[0].id, 50);
+});
+
+test('base inexistante : retrouvée seule si Odoo donne la liste, et mémorisée', async () => {
+  bases = ['autogap-prod-123'];
+  let memorisee = null;
+  const o = new Odoo({ url: `http://127.0.0.1:${serveur.address().port}`, db: 'autogap', login: 'tiago', api_key: 'bonne-cle' }, (db) => (memorisee = db));
+  assert.equal(await o.connecter(), 7);
+  assert.equal(o.db, 'autogap-prod-123');
+  assert.equal(memorisee, 'autogap-prod-123');
+  bases = null;
+});
+
+test('base inexistante et liste refusée : message en français qui dit où trouver le nom', async () => {
+  bases = null;
+  const o = new Odoo({ url: `http://127.0.0.1:${serveur.address().port}`, db: 'autogap', login: 'tiago', api_key: 'bonne-cle' });
+  await assert.rejects(o.connecter(), /La base « autogap » n'existe pas.*Mes bases de données/);
 });

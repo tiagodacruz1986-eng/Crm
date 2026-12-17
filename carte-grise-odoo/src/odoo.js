@@ -5,10 +5,11 @@ import { normaliserPlaque, normaliserVin, champsCarburant, nomMarque, titreJobCa
 export class ErreurOdoo extends Error {}
 
 export class Odoo {
-  constructor({ url, db, login, api_key }) {
-    if (!url || !db || !login || !api_key) throw new ErreurOdoo('Réglages Odoo incomplets : adresse, base, identifiant et clé API.');
+  constructor({ url, db, login, api_key }, quandBaseTrouvee = null) {
+    if (!url || !login || !api_key) throw new ErreurOdoo('Réglages Odoo incomplets : adresse, identifiant et clé API.');
     this.url = String(url).trim().replace(/\/+$/, '');
-    this.db = db.trim();
+    this.db = String(db ?? '').trim();
+    this.quandBaseTrouvee = quandBaseTrouvee;
     this.login = login.trim();
     this.cle = api_key.trim();
     this.uid = null;
@@ -36,9 +37,36 @@ export class Odoo {
     return json.result;
   }
 
+  // Nom de la base : si celui des réglages est vide ou n'existe pas, on demande la liste à Odoo
+  // (possible seulement si l'instance l'autorise) et on prend la base si elle est seule.
+  async trouverBase() {
+    let bases = [];
+    try { bases = await this.rpc('db', 'list', []); } catch { bases = []; }
+    if (!Array.isArray(bases)) bases = [];
+    const sousDomaine = new URL(this.url).hostname.split('.')[0].toLowerCase();
+    const choix = bases.length === 1 ? bases[0] : bases.find((b) => b.toLowerCase() === sousDomaine)
+      || (bases.filter((b) => b.toLowerCase().startsWith(sousDomaine)).length === 1 ? bases.find((b) => b.toLowerCase().startsWith(sousDomaine)) : null);
+    if (!choix) {
+      const avant = this.db ? `La base « ${this.db} » n'existe pas sur ${this.url}. ` : '';
+      const liste = bases.length ? ` Bases trouvées : ${bases.join(', ')}.` : '';
+      throw new ErreurOdoo(`${avant}Mettez le bon nom dans Réglages → Base. Vous le trouvez sur odoo.com → Se connecter → « Mes bases de données ».${liste}`);
+    }
+    this.db = choix;
+    if (this.quandBaseTrouvee) { try { this.quandBaseTrouvee(choix); } catch { /* réglage non enregistré : on continue */ } }
+    return choix;
+  }
+
   async connecter() {
     if (this.uid) return this.uid;
-    const uid = await this.rpc('common', 'authenticate', [this.db, this.login, this.cle, {}]);
+    if (!this.db) await this.trouverBase();
+    let uid;
+    try {
+      uid = await this.rpc('common', 'authenticate', [this.db, this.login, this.cle, {}]);
+    } catch (e) {
+      if (!/does not exist|n'existe pas/i.test(e.message)) throw e;
+      await this.trouverBase();
+      uid = await this.rpc('common', 'authenticate', [this.db, this.login, this.cle, {}]);
+    }
     if (!uid) throw new ErreurOdoo('Odoo refuse la connexion : vérifiez la base, l\'identifiant et la clé API.');
     this.uid = uid;
     return uid;
