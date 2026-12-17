@@ -103,3 +103,14 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; }
 .jobs li.over .h { color: var(--over); font-weight: 700; } .jobs li.warn .h { color: var(--warn); }
 .jobs .bar.thin { grid-column: 2 / 4; height: .25em; margin-top: .1em; }
 .gen { margin-top: .4em; font-size: .78em; color: var(--muted); }
+
+/* Date de livraison (« Promis pour ») */
+.delivery { display: flex; align-items: center; gap: .45em; margin-top: .45em; padding: .3em .5em; border-radius: .45em; background: #0f172a; font-size: .92em; }
+.delivery .dl-l { color: var(--muted); font-size: .78em; text-transform: uppercase; letter-spacing: .04em; }
+.delivery b { font-variant-numeric: tabular-nums; }
+.delivery .dl-tag { margin-left: auto; border-radius: .35em; padding: .05em .45em; font-weight: 800; font-size: .85em; white-space: nowrap; }
+.dl-none b { color: var(--muted); font-weight: 500; }
+.dl-today b { color: #93c5fd; }
+.dl-soon { background: #3a2a0a; } .dl-soon b { color: var(--warn); } .dl-soon .dl-tag { background: var(--warn); color: #1f1300; }
+.dl-late { background: #3a1620; } .dl-late b { color: var(--over); } .dl-late .dl-tag { background: var(--over); color: #fff; animation: blink 1.6s infinite; }
+.dl-ok .dl-tag { background: var(--ok); color: #052e16; }

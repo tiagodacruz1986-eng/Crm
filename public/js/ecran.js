@@ -58,11 +58,30 @@ createApp({
       const others = o.workers.filter((w) => w !== own);
       return [o.workers.includes(own) ? 'en travail' : '', others.length ? (o.workers.includes(own) ? '+ ' : '') + others.join(', ') : ''].filter(Boolean).join(' ');
     };
+    // Date de livraison (« Promis pour » sur l'OR) : aujourd'hui, demain, ou le jour ; en retard / bientôt en couleur
+    const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const delivery = (o) => {
+      if (!o.promised_at) return { level: 'none', text: 'pas de date fixée', tag: '' };
+      const at = new Date(String(o.promised_at).replace(' ', 'T'));
+      if (Number.isNaN(at.getTime())) return { level: 'none', text: 'pas de date fixée', tag: '' };
+      const t = new Date(now.value), tomorrow = new Date(t); tomorrow.setDate(t.getDate() + 1);
+      const hasTime = String(o.promised_at).length > 10;
+      const hour = hasTime ? ' ' + clock(o.promised_at) : '';
+      const day = dayKey(at) === dayKey(t) ? 'aujourd’hui' : dayKey(at) === dayKey(tomorrow) ? 'demain'
+        : at.toLocaleDateString('fr-LU', { weekday: 'short', day: 'numeric', month: 'short' });
+      const text = day + hour;
+      if (o.status === 'done') return { level: 'ok', text, tag: 'prêt' };
+      const left = (at - t) / 3.6e6;
+      if ((hasTime && left < 0) || (!hasTime && dayKey(at) < dayKey(t))) return { level: 'late', text, tag: 'en retard' + (hasTime ? ' de ' + hm(-left) : '') };
+      if (hasTime && left <= 2) return { level: 'soon', text, tag: 'dans ' + hm(left) };
+      return { level: dayKey(at) === dayKey(t) ? 'today' : 'later', text, tag: '' };
+    };
     const stageIdx = (o) => Math.max(0, STAGES.findIndex(([k]) => k === o.stage));
     const totals = computed(() => {
       const o = data.value?.orders || [];
       return { count: o.length, over: o.filter((x) => level(live(x.comparable, x.rate), x.planned) === 'over').length,
-        active: (data.value?.mechanics || []).filter((m) => m.current).length, free: o.filter((x) => !x.mechanic_id && x.status !== 'done').length };
+        active: (data.value?.mechanics || []).filter((m) => m.current).length, free: o.filter((x) => !x.mechanic_id && x.status !== 'done').length,
+        late: o.filter((x) => delivery(x).level === 'late').length, today: o.filter((x) => x.status !== 'done' && ['today', 'soon', 'late'].includes(delivery(x).level) && delivery(x).text.startsWith('aujourd')).length };
     });
     const timeNow = computed(() => new Date(now.value).toLocaleTimeString('fr-LU', { hour: '2-digit', minute: '2-digit' }));
     // « Jeudi 17 décembre » : majuscule au jour seulement
@@ -99,7 +118,7 @@ createApp({
     onUnmounted(() => { timers.forEach(clearInterval); document.removeEventListener('visibilitychange', onVisible); lock?.release?.(); });
 
     const fullscreen = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); else document.exitFullscreen?.(); };
-    return { data, error, columns, totals, timeNow, dateNow, live, level, width, hm, clock, setBody, fullscreen, mechById, photo, STAGES, stageIdx, workingLabel };
+    return { data, error, columns, totals, timeNow, dateNow, live, level, width, hm, clock, setBody, fullscreen, mechById, photo, STAGES, stageIdx, workingLabel, delivery };
   },
   template: `
   <div class="screen" @dblclick="fullscreen">
@@ -109,6 +128,8 @@ createApp({
         <span><b>{{ totals.count }}</b> OR</span>
         <span><b>{{ totals.active }}</b> en travail</span>
         <span :class="{ warnk: totals.free }"><b>{{ totals.free }}</b> à attribuer</span>
+        <span><b>{{ totals.today }}</b> à livrer aujourd’hui</span>
+        <span :class="{ bad: totals.late }"><b>{{ totals.late }}</b> livraison en retard</span>
         <span :class="{ bad: totals.over }"><b>{{ totals.over }}</b> en dépassement</span>
       </div>
       <div class="legend"><i class="ok"></i>dans le temps <i class="warn"></i>plus de 80 % <i class="over"></i>temps dépassé</div>
@@ -148,8 +169,13 @@ createApp({
                 <BrandLogo :make="o.make" :size="46"/>
                 <div class="ident">
                   <div><b class="num">{{ o.number }}</b> <span class="plate" v-if="o.plate">{{ o.plate }}</span></div>
-                  <div class="veh">{{ [o.make, o.model].filter(Boolean).join(' ') || '—' }}<span v-if="o.promised_at" :class="{ late: o.late }"> · promis {{ clock(o.promised_at) }}</span></div>
+                  <div class="veh">{{ [o.make, o.model].filter(Boolean).join(' ') || '—' }}</div>
                 </div>
+              </div>
+              <div class="delivery" :class="'dl-' + delivery(o).level">
+                <span class="dl-l">Livraison</span>
+                <b>{{ delivery(o).text }}</b>
+                <span v-if="delivery(o).tag" class="dl-tag">{{ delivery(o).tag }}</span>
               </div>
               <div class="who-row">
                 <template v-if="mechById.get(o.mechanic_id)">
