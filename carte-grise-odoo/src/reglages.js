@@ -61,6 +61,8 @@ export function enregistrerReglages(n = {}) {
     if (!hote || (!hote.includes('.') && hote !== 'localhost')) {
       throw new Error("L'adresse Odoo doit être un site, par exemple https://autogap.odoo.com. Le nom de la base va dans le champ « Base de données ».");
     }
+    // On ne garde que le site : « https://autogap.odoo.com/fr » ou « …/web#… » → « https://autogap.odoo.com »
+    suivant.odoo.url = new URL(suivant.odoo.url).origin;
   }
   if (suivant.anthropic_key && !/^sk-ant-[A-Za-z0-9_-]{16,400}$/.test(suivant.anthropic_key)) {
     throw new Error('La clé Anthropic doit commencer par « sk-ant- » : recopiez-la en entier.');

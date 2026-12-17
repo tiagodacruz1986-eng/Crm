@@ -18,3 +18,10 @@ test('adresse et base correctes : enregistrées', () => {
   assert.equal(r.odoo.url, 'https://autogap.odoo.com');
   assert.equal(r.odoo.db, 'ma-base-123');
 });
+
+test('adresse avec /fr ou /web#… : on ne garde que le site', () => {
+  enregistrerReglages({ odoo: { url: 'https://autogap.odoo.com/fr' } });
+  assert.equal(lireReglages().odoo.url, 'https://autogap.odoo.com');
+  enregistrerReglages({ odoo: { url: 'https://autogap.odoo.com/web#action=12&model=project.task' } });
+  assert.equal(lireReglages().odoo.url, 'https://autogap.odoo.com');
+});

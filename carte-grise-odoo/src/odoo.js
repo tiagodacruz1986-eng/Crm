@@ -8,6 +8,7 @@ export class Odoo {
   constructor({ url, db, login, api_key }, quandBaseTrouvee = null) {
     if (!url || !login || !api_key) throw new ErreurOdoo('Réglages Odoo incomplets : adresse, identifiant et clé API.');
     this.url = String(url).trim().replace(/\/+$/, '');
+    try { this.url = new URL(this.url).origin; } catch { /* adresse invalide : l'erreur de connexion le dira */ }
     this.db = String(db ?? '').trim();
     this.quandBaseTrouvee = quandBaseTrouvee;
     this.login = login.trim();
