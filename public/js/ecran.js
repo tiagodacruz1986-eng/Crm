@@ -8,6 +8,18 @@ import { createApp, ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { BrandLogo, loadBrands } from './brands.js';
 
 const token = new URLSearchParams(location.search).get('t') || '';
+
+// Thème : « sombre » (par défaut, conseillé dans un atelier), « clair » ou « auto » (suit le réglage de la télévision).
+// Choisi dans le lien (&theme=clair) ou avec le bouton en haut de l'écran ; le choix est gardé dans le lien et sur l'appareil.
+const THEMES = { sombre: 'Sombre', clair: 'Clair', auto: 'Automatique' };
+const dark = window.matchMedia('(prefers-color-scheme: dark)');
+const savedTheme = () => { const q = new URLSearchParams(location.search).get('theme'); if (THEMES[q]) return q; try { const l = localStorage.getItem('ecran-theme'); if (THEMES[l]) return l; } catch {} return 'sombre'; };
+function applyTheme(mode) {
+  const t = mode === 'clair' || (mode === 'auto' && !dark.matches) ? 'light' : 'dark';
+  document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#e7ecf3' : '#0b1220');
+}
+applyTheme(savedTheme());
 const REFRESH = 15000;
 
 const hm = (h) => { const m = Math.max(0, Math.round((Number(h) || 0) * 60)); return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`; };
@@ -117,8 +129,17 @@ createApp({
     });
     onUnmounted(() => { timers.forEach(clearInterval); document.removeEventListener('visibilitychange', onVisible); lock?.release?.(); });
 
+    const theme = ref(savedTheme());
+    const nextTheme = () => {
+      const keys = Object.keys(THEMES);
+      theme.value = keys[(keys.indexOf(theme.value) + 1) % keys.length];
+      applyTheme(theme.value);
+      try { localStorage.setItem('ecran-theme', theme.value); } catch {}
+      const u = new URL(location.href); u.searchParams.set('theme', theme.value); history.replaceState(null, '', u);
+    };
+    dark.addEventListener?.('change', () => applyTheme(theme.value));
     const fullscreen = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); else document.exitFullscreen?.(); };
-    return { data, error, columns, totals, timeNow, dateNow, live, level, width, hm, clock, setBody, fullscreen, mechById, photo, STAGES, stageIdx, workingLabel, delivery };
+    return { data, error, columns, totals, timeNow, dateNow, live, level, width, hm, clock, setBody, fullscreen, mechById, photo, STAGES, stageIdx, workingLabel, delivery, theme, nextTheme, THEMES };
   },
   template: `
   <div class="screen" @dblclick="fullscreen">
@@ -133,6 +154,7 @@ createApp({
         <span :class="{ bad: totals.over }"><b>{{ totals.over }}</b> en dépassement</span>
       </div>
       <div class="legend"><i class="ok"></i>dans le temps <i class="warn"></i>plus de 80 % <i class="over"></i>temps dépassé</div>
+      <button class="theme-btn" @click.stop="nextTheme" @dblclick.stop title="Changer de thème">{{ theme === 'clair' ? '☀️' : theme === 'auto' ? '🌓' : '🌙' }} {{ THEMES[theme] }}</button>
       <div class="clock"><b>{{ timeNow }}</b><span>{{ dateNow }}</span></div>
     </header>
     <div v-if="error" class="error">{{ error }}</div>
@@ -166,10 +188,10 @@ createApp({
           <div class="col-body" :ref="setBody(c.key)">
             <article v-for="o in c.orders" :key="o.id" class="card" :class="level(live(o.comparable, o.rate), o.planned)">
               <div class="card-top">
-                <BrandLogo :make="o.make" :size="46"/>
+                <BrandLogo :make="o.make" :size="62"/>
                 <div class="ident">
                   <div><b class="num">{{ o.number }}</b> <span class="plate" v-if="o.plate">{{ o.plate }}</span></div>
-                  <div class="veh">{{ [o.make, o.model].filter(Boolean).join(' ') || '—' }}</div>
+                  <div class="veh"><span class="make">{{ o.make || '' }}</span> {{ o.model || '' }}<template v-if="!o.make && !o.model">—</template></div>
                 </div>
               </div>
               <div class="delivery" :class="'dl-' + delivery(o).level">

@@ -43,8 +43,11 @@ export const Workshop = {
       if (!confirm('Créer un nouveau lien ? L’ancien lien ne fonctionnera plus : il faudra ouvrir le nouveau sur la télévision de l’atelier.')) return;
       screen.value = await act(() => POST('/workshop-screen/renew'), 'Nouveau lien créé');
     };
-    const copyScreen = () => { navigator.clipboard?.writeText(screen.value.url); toast('Lien copié'); };
-    return { screen, canScreen, openScreen, renewScreen, copyScreen, timeOver, moveTo, STAGE_KEYS, STAGE_LABEL, COLS, byCol, over, drop, go, money, date, time, hours, isLate, mech, mechanics, setDrag: (o) => { dragged = o; } };
+    // Thème de l'écran : écrit dans le lien (la télévision l'applique dès l'ouverture)
+    const screenTheme = ref('sombre');
+    const screenUrl = computed(() => (screen.value ? screen.value.url + (screenTheme.value === 'sombre' ? '' : '&theme=' + screenTheme.value) : ''));
+    const copyScreen = () => { navigator.clipboard?.writeText(screenUrl.value); toast('Lien copié'); };
+    return { screenTheme, screenUrl, screen, canScreen, openScreen, renewScreen, copyScreen, timeOver, moveTo, STAGE_KEYS, STAGE_LABEL, COLS, byCol, over, drop, go, money, date, time, hours, isLate, mech, mechanics, setDrag: (o) => { dragged = o; } };
   },
   template: `
   <div>
@@ -84,12 +87,16 @@ export const Workshop = {
     <Modal v-if="screen" title="Écran de l'atelier" @close="screen = null">
       <p>Ouvrez ce lien sur la télévision (ou l'ordinateur) de l'atelier : les mécaniciens en haut (photo, ce qu'ils pointent, chrono), puis les OR en colonnes <b>Assigné · En réparation · En attente · À facturer</b>, avec le logo de la marque, la <b>date de livraison</b>, le mécanicien, l'étape du suivi et le <b>temps passé / temps prévu</b>, intervention par intervention. La photo de chaque mécanicien s'ajoute dans Paramètres → Utilisateurs. Mise à jour toute seule toutes les 15 secondes ; double-clic pour le plein écran.</p>
       <p class="muted small">Pas besoin de compte : le lien suffit. L'écran n'affiche ni nom de client, ni téléphone, ni prix. Si le lien a été partagé par erreur, « Nouveau lien » désactive l'ancien.</p>
-      <label>Lien de l'écran<input :value="screen.url" readonly @focus="$event.target.select()"></label>
-      <img :src="'/api/qr.svg?text=' + encodeURIComponent(screen.url)" alt="QR code du lien" style="width:200px;margin:10px auto;display:block">
+      <div style="margin-bottom:10px"><div class="muted small">Thème de l'écran</div>
+        <div class="seg" style="margin-top:4px"><button :class="{ on: screenTheme === 'sombre' }" @click="screenTheme = 'sombre'">Sombre</button><button :class="{ on: screenTheme === 'clair' }" @click="screenTheme = 'clair'">Clair</button><button :class="{ on: screenTheme === 'auto' }" @click="screenTheme = 'auto'">Automatique</button></div>
+        <div class="muted small" style="margin-top:4px">Sombre : conseillé dans un atelier, se lit mieux de loin. Automatique : suit le réglage de la télévision. Le thème se change aussi sur l'écran, avec le bouton en haut.</div>
+      </div>
+      <label>Lien de l'écran<input :value="screenUrl" readonly @focus="$event.target.select()"></label>
+      <img :src="'/api/qr.svg?text=' + encodeURIComponent(screenUrl)" alt="QR code du lien" style="width:200px;margin:10px auto;display:block">
       <template #foot>
         <button class="btn danger" @click="renewScreen" style="margin-right:auto">Nouveau lien</button>
         <button class="btn" @click="copyScreen"><Icon name="copy" class="ti"/> Copier</button>
-        <a class="btn primary" :href="screen.url" target="_blank" rel="noopener">Ouvrir l'écran</a>
+        <a class="btn primary" :href="screenUrl" target="_blank" rel="noopener">Ouvrir l'écran</a>
       </template>
     </Modal>
   </div>`,
