@@ -67,6 +67,8 @@
   .statut::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--tres-doux); }
   .statut.pret::before { background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 20%, transparent); }
   .statut.config::before { background: var(--alerte); }
+  .statut.ko { color: var(--erreur); }
+  .statut.ko::before { background: var(--erreur); }
   .btn-icone { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--bord); background: var(--carte); color: var(--doux); transition: .15s; }
   .btn-icone:hover { color: var(--accent); border-color: var(--accent); transform: rotate(30deg); }
   @media (max-width: 860px) { .etapes { display: none; } header { justify-content: space-between; } }
@@ -470,7 +472,15 @@ let idsDejaCrees = {};  // en cas d'erreur à mi-chemin : ce qui existe déjà d
 let vue = 'depot';
 
 async function api(chemin, corps) {
-  const r = await fetch(chemin, corps === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
+  if (location.protocol === 'file:') throw new Error("Cette page a été ouverte directement depuis le dossier. Fermez-la et lancez plutôt l'icône « Carte Grise Odoo » du bureau.");
+  let r;
+  try {
+    r = await fetch(chemin, corps === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
+  } catch {
+    const st = document.getElementById('statut');
+    if (st) { st.textContent = 'Programme arrêté'; st.className = 'statut ko'; }
+    throw new Error("Le programme ne répond pas. Il a été fermé ou n'a pas démarré : fermez cette fenêtre et relancez l'icône « Carte Grise Odoo » du bureau. Si le problème revient, lancez demarrer.bat et envoyez-moi ce qui s'affiche dans la fenêtre noire.");
+  }
   const j = await r.json().catch(() => ({ erreur: 'Réponse illisible du programme.' }));
   if (!r.ok) { const e = new Error(j.erreur || 'Erreur'); e.ids = j.ids; throw e; }
   return j;
@@ -830,7 +840,8 @@ $('#btn-tester').addEventListener('click', async () => {
 
 // Démarrage : premier lancement → réglages
 compteur();
-api('/api/reglages').then((r) => { statut(r); if (!r.complet) ouvrirReglages(); else chargerCatalogue(); });
+api('/api/reglages').then((r) => { statut(r); if (!r.complet) ouvrirReglages(); else chargerCatalogue(); })
+  .catch((e) => messages($('#messages-haut'), [['erreur', esc(e.message)]]));
 </script>
 </body>
 </html>
