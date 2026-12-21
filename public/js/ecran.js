@@ -84,7 +84,7 @@ createApp({
       const text = day + hour;
       if (o.status === 'done') return { level: 'ok', text, tag: 'prêt' };
       const left = (at - t) / 3.6e6;
-      if ((hasTime && left < 0) || (!hasTime && dayKey(at) < dayKey(t))) return { level: 'late', text, tag: 'en retard' + (hasTime ? ' de ' + hm(-left) : '') };
+      if ((hasTime && left < 0) || (!hasTime && dayKey(at) < dayKey(t))) return { level: 'late', text, tag: 'en retard' + (left <= -24 ? ' de ' + Math.floor(-left / 24) + ' j' : hasTime ? ' de ' + hm(-left) : '') };
       if (hasTime && left <= 2) return { level: 'soon', text, tag: 'dans ' + hm(left) };
       return { level: dayKey(at) === dayKey(t) ? 'today' : 'later', text, tag: '' };
     };

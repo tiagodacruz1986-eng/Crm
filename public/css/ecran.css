@@ -131,3 +131,20 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; t
 .dl-soon { background: var(--soon-bg); } .dl-soon b { color: var(--warn); } .dl-soon .dl-tag { background: var(--warn); color: #1f1300; }
 .dl-late { background: var(--over-bg); } .dl-late b { color: var(--over); } .dl-late .dl-tag { background: var(--over); color: #fff; animation: blink 1.6s infinite; }
 .dl-ok .dl-tag { background: var(--ok); color: #fff; }
+
+/* Petites télévisions et tablettes : textes sur une ligne, en-tête resserré */
+.num, .plate, .delivery b { white-space: nowrap; }
+.delivery { flex-wrap: wrap; }
+.boot { padding: 2em; font-size: 1.3em; line-height: 1.5; }
+@media (max-width: 1400px) {
+  .legend, .col-head .hint { display: none; }
+  .top { gap: 1em; } .kpis { gap: .3em 1em; } .theme-btn { margin-left: auto; }
+}
+/* Téléphone, tablette en portrait, écran très bas : la page défile, au lieu de colonnes coupées */
+@media (max-width: 1000px), (max-height: 600px) {
+  html, body { height: auto; overflow: auto; }
+  .screen { height: auto; min-height: 100vh; }
+  .top { flex-wrap: wrap; } .kpis { order: 5; width: 100%; }
+  .cols { flex: none; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19em), 1fr)); align-items: start; }
+  .col-body { overflow: visible; }
+}

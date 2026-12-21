@@ -12,7 +12,14 @@
   <script type="importmap">{ "imports": { "vue": "/vendor/vue.js" } }</script>
 </head>
 <body>
-  <div id="app"></div>
+  <div id="app"><div class="boot" id="boot">Chargement de l'écran de l'atelier…</div></div>
+  <script>
+    // Script volontairement ancien : il doit marcher sur le navigateur d'une vieille télévision, où la page resterait vide
+    setTimeout(function () {
+      var b = document.getElementById('boot');
+      if (b) b.innerHTML = "L'écran ne peut pas s'afficher sur ce navigateur (sans doute trop ancien).<br>Mettez à jour la télévision, ou branchez un PC, une clé Android TV ou un Fire TV avec un navigateur récent.";
+    }, 12000);
+  </script>
   <script type="module" src="/js/ecran.js"></script>
 </body>
 </html>
