@@ -1,6 +1,6 @@
 // Paramètres → Utilisateurs & accès : comptes, invitations et droits par application (comme Odoo).
 import { ref, computed, onMounted } from 'vue';
-import { GET, POST, PUT, act, toast, store, datetime } from '../api.js';
+import { GET, POST, PUT, DEL, act, toast, store, datetime } from '../api.js';
 
 const TYPES = {
   admin: { label: 'Administrateur', desc: 'Accès complet, y compris les paramètres et les utilisateurs', icon: 'shield-check' },
@@ -56,10 +56,23 @@ export const UsersAdmin = {
       load();
     };
     const copy = (t) => { navigator.clipboard?.writeText(t); toast('Lien copié'); };
+    // Photo de la personne (affichée sur l'écran de l'atelier) : envoyée tout de suite, sans attendre « Enregistrer »
+    const photoUrl = (u) => (u.photo_version ? `/api/users/${u.id}/photo?v=${u.photo_version}` : null);
+    const sendPhoto = async (file) => {
+      if (!file) return;
+      const r = await act(async () => {
+        const res = await fetch(`/api/users/${edit.value.id}/photo`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(d.error || 'Envoi de la photo impossible');
+        return d;
+      }, 'Photo enregistrée');
+      edit.value.photo_version = r.photo_version; load();
+    };
+    const removePhoto = async () => { await act(() => DEL(`/users/${edit.value.id}/photo`), 'Photo retirée'); edit.value.photo_version = null; load(); };
     const levelLabel = (l) => meta.value?.labels[l];
     // Lien qui ne s'ouvre que sur le réseau du garage (adresse privée 192.168.x.x, 10.x.x.x, 172.16-31.x.x)
     const lanOnly = (url) => new RegExp('^https?://(192\\.168\\.|10\\.|172\\.(1[6-9]|2\\d|3[01])\\.)').test(url || '');
-    return { lanOnly, users, list, filter, meta, edit, invite, create, open, save, applyPreset, setAll, sendInvite, copy, summary, status, levelLabel, TYPES, COLORS, datetime, store };
+    return { photoUrl, sendPhoto, removePhoto, lanOnly, users, list, filter, meta, edit, invite, create, open, save, applyPreset, setAll, sendInvite, copy, summary, status, levelLabel, TYPES, COLORS, datetime, store };
   },
   template: `
   <div v-if="meta">
@@ -72,7 +85,7 @@ export const UsersAdmin = {
       <table class="users-list">
         <thead><tr><th>Nom</th><th>Type</th><th>Accès</th><th>Dernière connexion</th><th>Statut</th></tr></thead>
         <tbody><tr v-for="u in list" :key="u.id" class="click" @click="open(u)">
-          <td><span class="avatar" :style="{ background: u.color }">{{ u.name[0] }}</span> <b>{{ u.name }}</b><div class="muted small wrap-any">{{ u.job_title || u.email }}</div></td>
+          <td><img v-if="photoUrl(u)" class="avatar" :src="photoUrl(u)" alt="" style="object-fit:cover"><span v-else class="avatar" :style="{ background: u.color }">{{ u.name[0] }}</span> <b>{{ u.name }}</b><div class="muted small wrap-any">{{ u.job_title || u.email }}</div></td>
           <td>{{ TYPES[u.role]?.label }}</td>
           <td class="small" style="max-width:360px">{{ summary(u) }}</td>
           <td class="small muted">{{ u.last_login ? datetime(u.last_login.replace(' ', 'T') + 'Z') : '—' }}</td>
@@ -92,6 +105,15 @@ export const UsersAdmin = {
         <label>Fonction<input v-model="edit.job_title" placeholder="Ex. : Réceptionnaire, Mécanicien poids lourds…"></label>
         <label v-if="edit.role !== 'mechanic'">E-mail (identifiant)<input v-model="edit.email" type="email" placeholder="prenom@garage.lu"></label>
         <label v-else>E-mail (pour recevoir son rapport mensuel)<input v-model="edit.email" type="email" placeholder="facultatif — prenom@exemple.lu"></label>
+        <div v-if="edit.id" class="user-photo" style="grid-column:1 / -1">
+          <span class="muted small">Photo (écran de l'atelier)</span>
+          <div style="display:flex;align-items:center;gap:12px;margin-top:4px">
+            <img v-if="photoUrl(edit)" :src="photoUrl(edit)" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover">
+            <span v-else class="avatar" :style="{ background: edit.color, width: '64px', height: '64px', fontSize: '26px' }">{{ (edit.name || '?')[0] }}</span>
+            <label class="btn sm" style="margin:0">{{ photoUrl(edit) ? 'Changer la photo' : 'Ajouter une photo' }}<input type="file" accept="image/jpeg,image/png,image/webp" hidden @change="sendPhoto($event.target.files[0]); $event.target.value = ''"></label>
+            <button v-if="photoUrl(edit)" class="btn sm" @click="removePhoto">Retirer</button>
+          </div>
+        </div>
         <label>Couleur<div class="color-dots"><button v-for="c in COLORS" :key="c" :style="{ background: c }" :class="{ on: edit.color === c }" @click="edit.color = c"></button></div></label>
       </div>
 

@@ -96,7 +96,7 @@ const DOC_FIELDS = [
   ['due_date', 'Échéance', (d) => fdate(d.due_date), 't'],
   ['reference', 'Référence', (d) => d.reference, 't'],
   ['mechanic_id', 'Mécanicien', (d) => d.mechanic_name, 'n'],
-  ['promised_at', 'Promis pour', (d) => fdatetime(d.promised_at), 't'],
+  ['promised_at', 'Date de livraison', (d) => fdatetime(d.promised_at), 't'],
 ];
 const DOC_TEXTS = [['customer_complaint', 'Demande du client'], ['diagnosis', 'Diagnostic'], ['notes', 'Notes (imprimées)'], ['internal_notes', 'Notes internes']];
 const DOC_LINE_FIELDS = [

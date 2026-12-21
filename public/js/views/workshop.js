@@ -1,5 +1,6 @@
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue';
-import { GET, POST, PUT, DEL, act, money, date, time, hours, today, addDays, STATUS, store } from '../api.js';
+import { GET, POST, PUT, DEL, act, toast, money, date, time, hours, today, addDays, STATUS, store } from '../api.js';
+import { can } from '../apps.js';
 import { go } from '../router.js';
 
 const COLS = [
@@ -34,7 +35,19 @@ export const Workshop = {
     // Temps pointé au-delà du temps prévu : affiché en rouge sur la fiche
     // (le temps pointé sur des interventions sans temps prévu n'est pas comparé)
     const timeOver = (o) => o.hours_planned > 0 && (o.hours_spent || 0) - (o.hours_unplanned || 0) - o.hours_planned > 1 / 120;
-    return { timeOver, moveTo, STAGE_KEYS, STAGE_LABEL, COLS, byCol, over, drop, go, money, date, time, hours, isLate, mech, mechanics, setDrag: (o) => { dragged = o; } };
+    // Écran de l'atelier (télévision) : lien secret en lecture seule, réservé aux administrateurs de l'Atelier
+    const screen = ref(null);
+    const canScreen = computed(() => can('atelier', 'manager'));
+    const openScreen = async () => { screen.value = await act(() => GET('/workshop-screen')); };
+    const renewScreen = async () => {
+      if (!confirm('Créer un nouveau lien ? L’ancien lien ne fonctionnera plus : il faudra ouvrir le nouveau sur la télévision de l’atelier.')) return;
+      screen.value = await act(() => POST('/workshop-screen/renew'), 'Nouveau lien créé');
+    };
+    // Thème de l'écran : écrit dans le lien (la télévision l'applique dès l'ouverture)
+    const screenTheme = ref('sombre');
+    const screenUrl = computed(() => (screen.value ? screen.value.url + (screenTheme.value === 'sombre' ? '' : '&theme=' + screenTheme.value) : ''));
+    const copyScreen = () => { navigator.clipboard?.writeText(screenUrl.value); toast('Lien copié'); };
+    return { screenTheme, screenUrl, screen, canScreen, openScreen, renewScreen, copyScreen, timeOver, moveTo, STAGE_KEYS, STAGE_LABEL, COLS, byCol, over, drop, go, money, date, time, hours, isLate, mech, mechanics, setDrag: (o) => { dragged = o; } };
   },
   template: `
   <div>
@@ -43,6 +56,7 @@ export const Workshop = {
       <div class="btns">
         <ModuleTools module="atelier"/>
         <select v-model="mech" style="width:auto"><option value="">Tous les mécaniciens</option><option v-for="[id, n] in mechanics" :value="String(id)">{{ n }}</option></select>
+        <button v-if="canScreen" class="btn" @click="openScreen" title="Lien à ouvrir sur la télévision de l'atelier"><Icon name="monitor" class="ti"/> Écran atelier</button>
         <a class="btn" href="#/documents/order">Liste des OR</a>
         <a class="btn primary" href="#/new/order">+ Nouvel OR</a>
       </div>
@@ -58,7 +72,7 @@ export const Workshop = {
           <div class="row small">
             <span v-if="o.active_workers" class="live">{{ o.mechanic_name || 'en cours' }}</span>
             <span v-else class="muted">{{ o.mechanic_name || 'non assigné' }}</span>
-            <span :class="isLate(o) ? 'late' : 'muted'" v-if="o.promised_at"><Icon name="alarm-clock" class="ti"/> {{ date(o.promised_at) }} {{ time(o.promised_at) }}</span>
+            <span :class="isLate(o) ? 'late' : 'muted'" v-if="o.promised_at" :title="isLate(o) ? 'Date de livraison dépassée' : 'Date de livraison'"><Icon name="alarm-clock" class="ti"/> {{ date(o.promised_at) }} {{ time(o.promised_at) }}</span>
           </div>
           <div class="row small muted" style="margin-top:4px">
             <span v-if="o.hours_spent || o.hours_planned" :class="{ 'wt-over': timeOver(o) }" :title="timeOver(o) ? 'Temps prévu dépassé' : 'Temps pointé / temps prévu'"><Icon name="timer" class="ti"/> {{ hours(o.hours_spent) }}<template v-if="o.hours_planned"> / {{ hours(o.hours_planned) }}</template></span><span v-else></span>
@@ -70,6 +84,21 @@ export const Workshop = {
         </div>
       </div>
     </div>
+    <Modal v-if="screen" title="Écran de l'atelier" @close="screen = null">
+      <p>Ouvrez ce lien sur la télévision (ou l'ordinateur) de l'atelier : les mécaniciens en haut (photo, ce qu'ils pointent, chrono), puis les OR en colonnes <b>Assigné · En réparation · En attente · À facturer</b>, avec le logo de la marque, la <b>date de livraison</b>, le mécanicien, l'étape du suivi et le <b>temps passé / temps prévu</b>, intervention par intervention. La photo de chaque mécanicien s'ajoute dans Paramètres → Utilisateurs. Mise à jour toute seule toutes les 15 secondes ; double-clic pour le plein écran.</p>
+      <p class="muted small">Pas besoin de compte : le lien suffit. L'écran n'affiche ni nom de client, ni téléphone, ni prix. Si le lien a été partagé par erreur, « Nouveau lien » désactive l'ancien.</p>
+      <div style="margin-bottom:10px"><div class="muted small">Thème de l'écran</div>
+        <div class="seg" style="margin-top:4px"><button :class="{ on: screenTheme === 'sombre' }" @click="screenTheme = 'sombre'">Sombre</button><button :class="{ on: screenTheme === 'clair' }" @click="screenTheme = 'clair'">Clair</button><button :class="{ on: screenTheme === 'auto' }" @click="screenTheme = 'auto'">Automatique</button></div>
+        <div class="muted small" style="margin-top:4px">Sombre : conseillé dans un atelier, se lit mieux de loin. Automatique : suit le réglage de la télévision. Le thème se change aussi sur l'écran, avec le bouton en haut.</div>
+      </div>
+      <label>Lien de l'écran<input :value="screenUrl" readonly @focus="$event.target.select()"></label>
+      <img :src="'/api/qr.svg?text=' + encodeURIComponent(screenUrl)" alt="QR code du lien" style="width:200px;margin:10px auto;display:block">
+      <template #foot>
+        <button class="btn danger" @click="renewScreen" style="margin-right:auto">Nouveau lien</button>
+        <button class="btn" @click="copyScreen"><Icon name="copy" class="ti"/> Copier</button>
+        <a class="btn primary" :href="screenUrl" target="_blank" rel="noopener">Ouvrir l'écran</a>
+      </template>
+    </Modal>
   </div>`,
 };
 

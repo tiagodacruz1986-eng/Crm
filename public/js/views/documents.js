@@ -544,7 +544,7 @@ export const DocumentEditor = {
             <label>Date<input v-model="doc.date" type="date" :disabled="locked"></label>
             <label v-if="doc.type==='invoice'">Échéance<input v-model="doc.due_date" type="date" :disabled="locked"></label>
             <label v-if="doc.type==='order'">Mécanicien<select v-model="doc.mechanic_id" :disabled="locked"><option :value="null">—</option><option v-for="m in mechanics" :value="m.id">{{ m.name }}</option></select></label>
-            <label v-if="doc.type==='order'">Promis pour<input v-model="doc.promised_at" type="datetime-local" :disabled="locked"></label>
+            <label v-if="doc.type==='order'">Date de livraison<input v-model="doc.promised_at" type="datetime-local" :disabled="locked"></label>
             <label>Référence<input v-model="doc.reference" :disabled="locked" placeholder="Bon de commande, sinistre…"></label>
             <div class="full field-voice" v-if="doc.type!=='invoice' && doc.type!=='credit_note'">
               <div class="field-head"><label for="doc-complaint">Demande du client</label>

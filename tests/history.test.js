@@ -95,7 +95,7 @@ test('changement de client, de véhicule, de statut, de date et de mécanicien',
   assert.match(b, /• Véhicule : HI 2026 Renault Clio → AK 77 Audi A3/);
   assert.match(b, /• Mécanicien : \(vide\) → Paulo/);
   assert.match(b, /• Date : \d\d\/\d\d\/\d{4} → 02\/03\/2026/);
-  assert.match(b, /• Promis pour : \(vide\) → 04\/03\/2026 17:00/);
+  assert.match(b, /• Date de livraison : \(vide\) → 04\/03\/2026 17:00/);
   // statut changé par son bouton (ou en glissant la fiche sur le tableau de l'atelier)
   assert.equal((await A('POST', `/documents/${id}/status`, { status: 'in_progress' })).status, 200);
   b = (await changes('document', id)).at(-1).body;

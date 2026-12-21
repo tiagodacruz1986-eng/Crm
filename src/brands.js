@@ -17,7 +17,7 @@ const MAX_BYTES = 1024 * 1024;
 const fileName = (slug, ext) => `logo-${slug}.${ext}`;
 
 // Type réel du fichier d'après sa signature (pas de SVG : il pourrait contenir du script)
-function sniff(buf) {
+export function sniff(buf) {
   if (buf.length > 8 && buf[0] === 0x89 && buf.toString('ascii', 1, 4) === 'PNG') return 'png';
   if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpg';
   if (buf.length > 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return 'webp';

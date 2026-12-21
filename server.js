@@ -30,6 +30,7 @@ import {
 } from './src/bills.js';
 import { mountLive, stageFromStatus, ensureLink, publicUrl, publish as livePublish } from './src/live.js';
 import { kioskLines, isIntervention, stopLineTimers, stopOrderTimers, workStats } from './src/worktime.js';
+import { screenBoard, screenToken, renewScreenToken, checkScreenToken, saveUserPhoto, deleteUserPhoto, userPhotoFile } from './src/screen.js';
 import { publicOdooConfig, saveOdooConfig, testConnection, runImport, importBrandLogos, job as odooJob } from './src/odoo.js';
 import { chat, meeting, clearHistory, aiConfigured, apiKeyStatus, saveApiKey, removeApiKey, isAiServiceError, maskKeys } from './src/claude.js';
 import { saveLogo, deleteLogo, logoFile, cleanLayout, saveBackground, deleteBackground } from './src/branding.js';
@@ -61,7 +62,7 @@ app.use(['/api/auth', '/api/kiosk/login', '/api/kiosk/badge', '/site-api'], expr
 app.use(/^\/live-api\/[^/]+\/(posts|stage|lines)/, express.json({ limit: '50kb' }));
 // Dépôts de fichiers (pièces jointes, factures fournisseurs, images) : le fichier est lu tel quel, octet pour octet —
 // sans passer par les lecteurs JSON / texte ci-dessous, qui altéraient les fichiers .txt, .csv, .xml et refusaient les .json
-const UPLOAD_ROUTES = /^\/(api\/(bills\/upload|archives\/upload|wheels\/vehicle\/\d+\/[a-z]+\/photo\/|kiosk\/orders\/\d+\/wheels\/[a-z]+\/photo\/|attachments\/|studio\/files\/|brands\/logo|website\/images|social\/images|settings\/(logo|home-bg)|live\/\d+\/upload)|live-api\/[^/]+\/upload)/;
+const UPLOAD_ROUTES = /^\/(api\/(bills\/upload|archives\/upload|wheels\/vehicle\/\d+\/[a-z]+\/photo\/|kiosk\/orders\/\d+\/wheels\/[a-z]+\/photo\/|attachments\/|studio\/files\/|brands\/logo|users\/\d+\/photo|website\/images|social\/images|settings\/(logo|home-bg)|live\/\d+\/upload)|live-api\/[^/]+\/upload)/;
 const jsonBody = express.json({ limit: '20mb' });
 const textBody = express.text({ type: ['text/*', 'application/xml'], limit: '20mb' });
 app.use((req, res, next) => (UPLOAD_ROUTES.test(req.path) ? next() : jsonBody(req, res, (e) => (e ? next(e) : textBody(req, res, next)))));
@@ -76,7 +77,7 @@ app.use('/vendor/fonts/inter.woff2', express.static(nm('@fontsource-variable/int
 app.use('/vendor/fonts/space-grotesk.woff2', express.static(nm('@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2')));
 app.use('/vendor/fonts/instrument-serif.woff2', express.static(nm('@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2')));
 // Jeu d'icônes (Lucide) limité aux icônes utilisées, servi comme module JS
-const ICONS = ['Reply', 'Snowflake', 'LayoutDashboard', 'Bot', 'AlarmClock', 'Mail', 'Wrench', 'CalendarDays', 'Timer', 'FileText', 'Receipt', 'Users', 'Car', 'Package', 'ShoppingCart', 'Factory', 'Landmark', 'BookOpen', 'Settings', 'Search', 'Plus', 'Menu', 'Home', 'Moon', 'Sun', 'Smartphone', 'MonitorSmartphone', 'Download', 'LogOut', 'Sparkles', 'Mic', 'MicOff', 'Send', 'X', 'Volume2', 'Square', 'NotebookPen', 'CalendarCheck', 'Zap', 'TrendingUp', 'Wallet', 'Gauge', 'Bell', 'Tablet', 'History', 'Scan', 'List', 'VolumeX', 'MessageCircle', 'PhoneOff', 'AudioLines', 'Pin', 'Brain', 'ListTodo', 'UserCheck', 'Contact', 'ShieldCheck', 'UserPlus', 'Link', 'Copy', 'Clock', 'LogIn', 'ScanLine', 'ChartColumn', 'LayoutGrid', 'KeyRound', 'ChevronRight', 'ArrowLeft', 'CircleUser', 'PanelLeft', 'Briefcase', 'Pencil', 'Trash2', 'Check', 'Image', 'Upload', 'Coffee', 'Sunrise', 'Moon', 'Delete', 'Handshake', 'Globe', 'Megaphone', 'Eye', 'EyeOff', 'ArrowUp', 'ArrowDown', 'ExternalLink', 'Star', 'Trophy', 'ThumbsDown', 'Lightbulb', 'Phone', 'CalendarClock', 'WandSparkles', 'Rocket', 'Undo2', 'Kanban', 'CircleCheck', 'Play', 'Pause', 'TriangleAlert', 'User', 'Paperclip', 'Inbox', 'Lock', 'Banknote', 'RefreshCw', 'Headphones', 'Camera', 'Save', 'CircleX', 'ClipboardList', 'ThumbsUp', 'Hammer', 'Palette', 'Plug', 'Ban', 'Notebook', 'Radio', 'Repeat', 'MessageSquare', 'Type', 'Hash', 'SquareCheck', 'CircleDot', 'Printer', 'Keyboard', 'Folder', 'Wifi', 'MapPin', 'Tag', 'Hourglass', 'Flag', 'Target', 'House', 'CircleHelp', 'PenLine', 'PartyPopper', 'Laptop', 'Info'];
+const ICONS = ['Reply', 'Snowflake', 'LayoutDashboard', 'Bot', 'AlarmClock', 'Mail', 'Wrench', 'CalendarDays', 'Timer', 'FileText', 'Receipt', 'Users', 'Car', 'Package', 'ShoppingCart', 'Factory', 'Landmark', 'BookOpen', 'Settings', 'Search', 'Plus', 'Menu', 'Home', 'Moon', 'Sun', 'Smartphone', 'MonitorSmartphone', 'Download', 'LogOut', 'Sparkles', 'Mic', 'MicOff', 'Send', 'X', 'Volume2', 'Square', 'NotebookPen', 'CalendarCheck', 'Zap', 'TrendingUp', 'Wallet', 'Gauge', 'Bell', 'Tablet', 'History', 'Scan', 'List', 'VolumeX', 'MessageCircle', 'PhoneOff', 'AudioLines', 'Pin', 'Brain', 'ListTodo', 'UserCheck', 'Contact', 'ShieldCheck', 'UserPlus', 'Link', 'Copy', 'Clock', 'LogIn', 'ScanLine', 'ChartColumn', 'LayoutGrid', 'KeyRound', 'ChevronRight', 'ArrowLeft', 'CircleUser', 'PanelLeft', 'Briefcase', 'Pencil', 'Trash2', 'Check', 'Image', 'Upload', 'Coffee', 'Sunrise', 'Moon', 'Delete', 'Handshake', 'Globe', 'Megaphone', 'Eye', 'EyeOff', 'ArrowUp', 'ArrowDown', 'ExternalLink', 'Star', 'Trophy', 'ThumbsDown', 'Lightbulb', 'Phone', 'CalendarClock', 'WandSparkles', 'Rocket', 'Undo2', 'Kanban', 'CircleCheck', 'Play', 'Pause', 'TriangleAlert', 'User', 'Paperclip', 'Inbox', 'Lock', 'Banknote', 'RefreshCw', 'Headphones', 'Camera', 'Save', 'CircleX', 'ClipboardList', 'ThumbsUp', 'Hammer', 'Palette', 'Plug', 'Ban', 'Notebook', 'Radio', 'Repeat', 'MessageSquare', 'Type', 'Hash', 'SquareCheck', 'CircleDot', 'Printer', 'Keyboard', 'Folder', 'Wifi', 'MapPin', 'Tag', 'Hourglass', 'Flag', 'Target', 'House', 'CircleHelp', 'PenLine', 'PartyPopper', 'Laptop', 'Info', 'Monitor'];
 let iconModule = null;
 app.get('/vendor/icons.js', async (req, res) => {
   if (!iconModule) {
@@ -106,7 +107,7 @@ function serviceWorker() {
   const pub = path.resolve('public');
   const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(path.join(dir, d.name)) : [path.join(dir, d.name)]));
   const files = ['js', 'css', 'icons', 'img'].flatMap((d) => walk(path.join(pub, d)))
-    .filter((f) => !/[\\/](suivi)\.(js|css)$/.test(f))
+    .filter((f) => !/[\\/](suivi|ecran)\.(js|css)$/.test(f))
     .map((f) => '/' + path.relative(pub, f).split(path.sep).join('/'));
   const urls = ['/', '/kiosk.html', '/installer.html', '/manifest.webmanifest', '/kiosk.webmanifest', '/vendor/vue.js', '/vendor/marked.js', '/vendor/purify.js', '/vendor/icons.js', '/vendor/fonts/inter.woff2', '/vendor/fonts/space-grotesk.woff2', '/vendor/fonts/instrument-serif.woff2', ...files];
   const hash = crypto.createHash('sha1');
@@ -159,6 +160,18 @@ app.get('/logo', (req, res) => {
   const l = logoFile();
   if (!l) return res.status(404).end();
   res.set('Cache-Control', 'public, max-age=300').set('X-Content-Type-Options', 'nosniff').type(l.type).sendFile(l.file);
+});
+// Écran de l'atelier (télévision) : lecture seule, par lien secret, sans compte — ni client, ni prix
+app.get('/ecran-api/:token', (req, res) => {
+  res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer' });
+  if (!checkScreenToken(req.params.token)) return res.status(404).json({ error: 'Ce lien d\'écran n\'est plus valide. Demandez le nouveau lien au bureau.' });
+  try { res.json(screenBoard()); } catch (e) { console.error('Écran atelier', e); res.status(500).json({ error: 'Erreur du serveur' }); }
+});
+// Photo d'un mécanicien affichée sur l'écran (seulement par le lien de l'écran)
+app.get('/ecran-api/:token/photo/:id', (req, res) => {
+  const f = checkScreenToken(req.params.token) && /^\d{1,9}$/.test(req.params.id) ? userPhotoFile(Number(req.params.id)) : null;
+  if (!f) return res.status(404).end();
+  res.set({ 'Content-Type': f.type, 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' }).sendFile(f.file);
 });
 app.use(express.static(path.resolve('public')));
 
@@ -712,6 +725,17 @@ api.post('/appointments/:id/order', wrap((req) => {
   logMessage('document', id, '📄 Ordre de réparation créé depuis le rendez-vous (arrivée du véhicule)', req.user.id, 'system');
   return { id };
 }));
+
+// ---------- Écran de l'atelier ----------
+// Le lien à ouvrir sur la télévision de l'atelier ; « renew » le remplace (l'ancien cesse de fonctionner)
+// (logiciel ouvert sur le PC du garage par « localhost » : la télévision ne peut pas joindre cette adresse, on donne celle du réseau du garage)
+const screenLink = (req, token) => {
+  let base = publicUrl(req);
+  if (/^https?:\/\/(localhost|127\.|\[?::1\]?)/i.test(base) && process.env.INTERNET_SERVER !== '1') base = lanUrls(process.env.PORT || 3000)[0]?.replace(/\/+$/, '') || base;
+  return { url: `${base}/ecran.html?t=${token}` };
+};
+api.get('/workshop-screen', needManager('atelier'), wrap((req) => screenLink(req, screenToken())));
+api.post('/workshop-screen/renew', needManager('atelier'), wrap((req) => screenLink(req, renewScreenToken())));
 
 // ---------- Documents ----------
 api.get('/documents', (req, res) => {
@@ -1281,7 +1305,7 @@ api.get('/users', (req, res) => {
     const cost = can(req.user, 'presences', 'manager') || can(req.user, 'comptabilite', 'read');
     return res.json(all(`SELECT id, name, role, color, active, job_title${cost ? ', hourly_cost' : ''} FROM users ORDER BY active DESC, role, name`));
   }
-  res.json(all(`SELECT id, name, email, role, color, hourly_cost, active, job_title, last_login, pin_hash IS NOT NULL AS has_pin,
+  res.json(all(`SELECT id, name, email, role, color, hourly_cost, active, job_title, last_login, CASE WHEN photo_ext IS NOT NULL THEN photo_version END AS photo_version, pin_hash IS NOT NULL AS has_pin,
       permissions, badge, invite_hash IS NOT NULL AND invite_expires > strftime('%Y-%m-%dT%H:%M:%fZ','now') AS invited, password_hash IS NOT NULL AS has_password
     FROM users ORDER BY active DESC, role, name`).map((u) => ({ ...u, permissions: normalizePerms(u.permissions ?? PRESETS.bureau.perms) })));
 });
@@ -1376,6 +1400,14 @@ api.put('/users/:id', adminOnly, wrap((req) => {
   if (off || data.pin_hash) run("DELETE FROM sessions WHERE user_id=? AND kind='kiosk'", id);
   return { ok: true };
 }));
+// Photo de la personne (écran de l'atelier) : ajoutée ou retirée par l'administrateur, visible par le personnel
+api.get('/users/:id/photo', (req, res) => {
+  const f = userPhotoFile(Number(req.params.id));
+  if (!f) return res.status(404).end();
+  res.set({ 'Content-Type': f.type, 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff' }).sendFile(f.file);
+});
+api.post('/users/:id/photo', adminOnly, rawBody, wrap((req) => saveUserPhoto(Number(req.params.id), Buffer.isBuffer(req.body) ? req.body : null)));
+api.delete('/users/:id/photo', adminOnly, wrap((req) => deleteUserPhoto(Number(req.params.id))));
 api.post('/users/:id/invite', adminOnly, wrap((req) => inviteUser(req, Number(req.params.id), req.body.send)));
 api.get('/me', (req, res) => {
   const { permissions, token, ...u } = req.user;
@@ -1391,7 +1423,7 @@ api.get('/attendance', (req, res) => res.json(listAttendance(req.query)));
 api.post('/attendance', needManager('presences'), wrap((req) => ({ id: saveAttendance(req.body) })));
 api.put('/attendance/:id', needManager('presences'), wrap((req) => ({ id: saveAttendance({ ...req.body }, Number(req.params.id)) })));
 api.delete('/attendance/:id', needManager('presences'), wrap((req) => { run("DELETE FROM time_entries WHERE id=? AND kind='presence'", req.params.id); return { ok: true }; }));
-const publicSettings = () => { const { odoo, smtp, bills_inbox, bills_inbox_status, archive_inbox, archive_inbox_status, replies_inbox, replies_inbox_status, copilot, social, ...s } = getSettings(); return { ...s, options: options(), attendance: attendanceConfig(), home: s.home || {} }; };
+const publicSettings = () => { const { odoo, smtp, bills_inbox, bills_inbox_status, archive_inbox, archive_inbox_status, replies_inbox, replies_inbox_status, copilot, social, workshop_screen, ...s } = getSettings(); return { ...s, options: options(), attendance: attendanceConfig(), home: s.home || {} }; };
 api.get('/settings', (req, res) => res.json(publicSettings()));
 api.put('/settings', adminOnly, wrap((req) => {
   if (req.body.workshop !== undefined) {
